@@ -11,6 +11,7 @@ build = "build.rs"
 workspace = true
 
 [dependencies]
+rusty_alloc-api = { workspace = true }
 materialcraft-engine = { workspace = true }
 materialcraft-automation = { workspace = true }
 materialcraft-ui-egui = { workspace = true }

@@ -10,6 +10,7 @@ build = "build.rs"
 workspace = true
 
 [dependencies]
+rusty_alloc-api = { workspace = true }
 materialcraft-automation = { workspace = true }
 materialcraft-engine = { workspace = true }
 serde_json = { workspace = true }

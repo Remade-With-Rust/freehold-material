@@ -12,6 +12,13 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+/// The process allocator of the browser build: rusty_alloc (Remade With Rust), pure Rust. A double
+/// free aborts instead of handing one block to two owners. Only the wasm32 module installs it, so
+/// native builds of this crate (tests) keep the platform allocator.
+#[cfg(target_arch = "wasm32")]
+#[global_allocator]
+static ALLOC: rusty_alloc_api::RustyAlloc = rusty_alloc_api::RustyAlloc;
+
 #[cfg(target_arch = "wasm32")]
 mod web;
 
