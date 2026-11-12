@@ -21,6 +21,7 @@ serde_json = { workspace = true }
 log = { workspace = true }
 base64 = "0.22"
 image = { workspace = true }
+materialcraft-picture = { workspace = true }
 zip = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
@@ -42,6 +43,8 @@ web-sys = { version = "0.3", features = ["Window", "Document", "HtmlElement", "H
 
 # winit needs a window system on Linux, so the crate's own tests build with X11.
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+# image's own PNG codec, to make test fixtures and save snapshots.
+image = { workspace = true, features = ["png", "webp", "gif"] }
 eframe = { workspace = true, features = ["x11"] }
 # Offscreen renders of the real UI (tests/snapshot.rs).
 egui_kittest = { workspace = true, features = ["wgpu", "snapshot", "eframe"] }

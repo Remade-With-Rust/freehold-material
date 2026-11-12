@@ -35,21 +35,18 @@ pub fn check_png(bytes: usize) -> Result<(), AutomationError> {
 
 pub fn encode_png(w: u32, h: u32, rgba: Vec<u8>) -> Result<Vec<u8>, AutomationError> {
     let img = image::RgbaImage::from_raw(w, h, rgba).ok_or_else(|| AutomationError::Other("render buffer has the wrong size".into()))?;
-    let mut png = Vec::new();
-    img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).map_err(|e| AutomationError::Other(format!("PNG encoding failed: {e}")))?;
-    Ok(png)
+    materialcraft_picture::ToPng::to_png(&img).map_err(|e| AutomationError::Other(format!("PNG encoding failed: {e}")))
 }
 
 /// Downscale a PNG (an app screenshot) so its longest edge is at most `max_side`, then check its
 /// byte size. Decoding is capped: a small compressed reply can still claim a huge image.
 pub fn fit_png(png: Vec<u8>, max_side: u32) -> Result<Vec<u8>, AutomationError> {
-    let mut reader = image::ImageReader::with_format(std::io::Cursor::new(&png), image::ImageFormat::Png);
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(16_384);
     limits.max_image_height = Some(16_384);
     limits.max_alloc = Some(1 << 30);
-    reader.limits(limits);
-    let img = reader.decode().map_err(|e| AutomationError::Other(format!("screenshot is not a valid PNG: {e}")))?;
+    let img = materialcraft_picture::decode_as(&png, image::ImageFormat::Png, &limits)
+        .map_err(|e| AutomationError::Other(format!("screenshot is not a valid PNG: {e}")))?;
     let out = if img.width().max(img.height()) > max_side {
         let small = img.thumbnail(max_side, max_side).into_rgba8();
         encode_png(small.width(), small.height(), small.into_raw())?

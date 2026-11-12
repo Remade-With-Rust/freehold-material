@@ -6,6 +6,7 @@ members = [
     "crates/geom",
     "crates/nodes",
     "crates/eval",
+    "crates/picture",
     "crates/formats",
     "crates/engine",
     "crates/render",
@@ -24,6 +25,7 @@ default-members = [
     "crates/geom",
     "crates/nodes",
     "crates/eval",
+    "crates/picture",
     "crates/formats",
     "crates/engine",
     "crates/render",
@@ -57,6 +59,8 @@ materialcraft-engine = { path = "crates/engine" }
 materialcraft-render = { path = "crates/render" }
 materialcraft-automation = { path = "crates/automation" }
 materialcraft-ui-egui = { path = "crates/ui-egui" }
+# Remade With Rust picture codecs, behind one module (house branch only).
+materialcraft-picture = { path = "crates/picture" }
 
 # external
 thiserror = "2"
@@ -66,7 +70,21 @@ glam = { version = "0.30", features = ["serde", "bytemuck"] }
 bytemuck = { version = "1", features = ["derive"] }
 rayon = "1"
 log = "0.4"
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tga", "tiff", "exr", "hdr", "bmp", "webp", "gif", "pnm"] }
+# PNG, JPEG and WebP are read and written, and GIF read, by the Remade With Rust codecs below,
+# through materialcraft-picture; `image` keeps TGA, TIFF, BMP, PNM, HDR and EXR (no house codec
+# yet) and the pixel container, and its JPEG decoder (zune-jpeg) only for JPEGs with damaged data,
+# which rusty_jpeg refuses and zune-jpeg still shows. (Its PNG codec is still compiled in: gltf's
+# `import` feature turns PNG and JPEG on; our code never calls them.) Tests turn `png`, `gif` and
+# `webp` back on as dev-dependencies, to make fixtures and to compare against.
+image = { version = "0.25", default-features = false, features = ["jpeg", "tga", "tiff", "exr", "hdr", "bmp", "pnm"] }
+# Remade With Rust picture codecs (pure Rust, MIT OR Apache-2.0): rusty_png has image-png's API,
+# rusty_webp image-webp's, rusty_gif gif's (decoding only here). rusty_jpeg is jpeg-decoder +
+# jpeg-encoder in one crate, (MIT OR Apache-2.0) AND IJG: NOTICE carries the IJG acknowledgement.
+# 0.4.7: decode at parity with zune-jpeg (Remade-With-Rust/remade_ffmpeg_rs#48).
+rusty_png = "0.3.2"
+rusty_webp = "0.1.3"
+rusty_gif = { version = "0.1.2", default-features = false, features = ["std", "raii_no_panic"] }
+rusty_jpeg = "0.4.7"
 dds = { version = "0.2", default-features = false }
 half = "2"
 eframe = { version = "0.37", default-features = false }

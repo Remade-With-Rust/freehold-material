@@ -16,6 +16,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 image = { workspace = true }
+materialcraft-picture = { workspace = true }
 rayon = { workspace = true }
 rmcp = { workspace = true }
 tokio = { workspace = true }
@@ -28,4 +29,6 @@ getrandom = { workspace = true }
 rustix = { workspace = true }
 
 [dev-dependencies]
+# image's own PNG codec, to read replies back.
+image = { workspace = true, features = ["png", "webp", "gif"] }
 rmcp = { workspace = true, features = ["client"] }

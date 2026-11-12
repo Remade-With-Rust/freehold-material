@@ -16,6 +16,7 @@ materialcraft-nodes = { workspace = true }
 gltf = { workspace = true }
 tobj = { workspace = true }
 image = { workspace = true }
+materialcraft-picture = { workspace = true }
 dds = { workspace = true }
 bytemuck = { workspace = true }
 serde = { workspace = true }
@@ -26,3 +27,7 @@ roxmltree = { workspace = true }
 flate2 = { workspace = true }
 base64 = { workspace = true }
 resvg = { workspace = true }
+
+[dev-dependencies]
+# image's own PNG, GIF and WebP codecs, to make test fixtures.
+image = { workspace = true, features = ["png", "webp", "gif"] }

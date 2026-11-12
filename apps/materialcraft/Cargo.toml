@@ -17,7 +17,8 @@ materialcraft-automation = { workspace = true }
 materialcraft-ui-egui = { workspace = true }
 eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "wayland", "x11", "persistence"] }
 egui = { workspace = true }
-image = { workspace = true }
+# The window icon is decoded by the Remade With Rust PNG codec.
+materialcraft-picture = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
 # A start that never opens a window says why in an error dialog (src/start_failure.rs).

@@ -17,6 +17,9 @@ egui default fonts (compiled in through the epaint_default_fonts crate): Ubuntu-
 Font Licence 1.0; Hack — MIT and Bitstream Vera License; Noto Emoji — SIL Open Font License 1.1;
 emoji-icon-font — MIT.
 
+JPEGs are read and written with the rusty_jpeg crate (Remade With Rust; (MIT OR Apache-2.0) AND the
+IJG License): this software is based in part on the work of the Independent JPEG Group.
+
 Every other bundled asset is original to MaterialCraft (generated in code or drawn for this
 project).
 

@@ -1,0 +1,21 @@
+[package]
+name = "materialcraft-picture"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "MaterialCraft raster pictures: PNG, JPEG and WebP read and written, and GIF read, with the Remade With Rust codecs; other formats through image"
+
+[lints]
+workspace = true
+
+[dependencies]
+image = { workspace = true }
+rusty_png = { workspace = true }
+rusty_jpeg = { workspace = true }
+rusty_webp = { workspace = true }
+rusty_gif = { workspace = true }
+
+[dev-dependencies]
+# image's own PNG, WebP and GIF codecs (JPEG is on anyway, for the damaged-file fallback), as the
+# reference the tests compare against.
+image = { workspace = true, features = ["png", "webp", "gif"] }

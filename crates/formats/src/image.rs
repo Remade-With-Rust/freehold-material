@@ -1,6 +1,5 @@
 use crate::{Depth, FormatError, Result, guard};
 use materialcraft_image::{Image, Kind, MAX_SIDE, linear_to_srgb, srgb_to_linear};
-use std::io::Cursor;
 use std::sync::Arc;
 
 /// Decode image file bytes into a linear float image (8-bit color is sRGB-decoded; grayscale files stay grayscale)
@@ -13,29 +12,24 @@ pub fn decode(bytes: &[u8], linear: bool) -> Result<Image> {
         return guard(|| crate::svg::decode(bytes), || FormatError::Image("SVG decoder failed".into()));
     }
 
-    let open = || -> Result<image::ImageReader<Cursor<&[u8]>>> {
-        let mut reader = image::ImageReader::new(Cursor::new(bytes)).with_guessed_format().map_err(|e| FormatError::Image(e.to_string()))?;
-        if reader.format().is_none() {
-            reader.set_format(image::ImageFormat::Tga);
-        }
-        let mut limits = image::Limits::default();
-        limits.max_image_width = Some(MAX_SIDE);
-        limits.max_image_height = Some(MAX_SIDE);
-        limits.max_alloc = Some(1 << 30);
-        reader.limits(limits);
-        Ok(reader)
-    };
+    // TGA has no signature: a file no other format recognises is read as TGA. PNG, JPEG, WebP and
+    // GIF go through the Remade With Rust codecs (materialcraft-picture), the rest through `image`.
+    let format = materialcraft_picture::format(bytes).unwrap_or(image::ImageFormat::Tga);
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(MAX_SIDE);
+    limits.max_image_height = Some(MAX_SIDE);
+    limits.max_alloc = Some(1 << 30);
     let failed = || FormatError::Image("the decoder failed on this file".into());
     let image_error = |e| match e {
         image::ImageError::Limits(_) => FormatError::Image(format!("image is larger than {MAX_SIDE} pixels")),
         e => FormatError::Image(e.to_string()),
     };
-    let (w, h) = guard(|| open()?.into_dimensions().map_err(image_error), failed)?;
+    let (w, h) = guard(|| materialcraft_picture::dimensions_as(bytes, format).map_err(image_error), failed)?;
     if w == 0 || h == 0 || w > MAX_SIDE || h > MAX_SIDE {
         return Err(FormatError::Image(format!("{w}x{h} is outside 1..={MAX_SIDE} pixels")));
     }
 
-    let img = guard(|| open()?.decode().map_err(image_error), failed)?;
+    let img = guard(|| materialcraft_picture::decode_as(bytes, format, &limits).map_err(image_error), failed)?;
     let gray = matches!(img.color(), image::ColorType::L8 | image::ColorType::L16 | image::ColorType::La8 | image::ColorType::La16);
     let float = matches!(img.color(), image::ColorType::Rgb32F | image::ColorType::Rgba32F);
     if gray {
@@ -120,7 +114,6 @@ pub fn encode(img: &Image, ext: &str, depth: Depth, srgb: bool) -> Result<Vec<u8
         image::GrayImage::from_raw(w, h, data).ok_or_else(|| FormatError::Image("bad buffer".into()))?.into()
     };
 
-    let mut out = Cursor::new(Vec::new());
-    dynimg.write_to(&mut out, fmt).map_err(|e| FormatError::Image(e.to_string()))?;
-    Ok(out.into_inner())
+    // PNG, JPEG and WebP through the Remade With Rust codecs, with image's settings; the rest through `image`.
+    materialcraft_picture::encode(&dynimg, fmt).map_err(|e| FormatError::Image(e.to_string()))
 }
