@@ -24,12 +24,23 @@ pub fn decode(bytes: &[u8], linear: bool) -> Result<Image> {
         image::ImageError::Limits(_) => FormatError::Image(format!("image is larger than {MAX_SIDE} pixels")),
         e => FormatError::Image(e.to_string()),
     };
-    let (w, h) = guard(|| materialcraft_picture::dimensions_as(bytes, format).map_err(image_error), failed)?;
-    if w == 0 || h == 0 || w > MAX_SIDE || h > MAX_SIDE {
-        return Err(FormatError::Image(format!("{w}x{h} is outside 1..={MAX_SIDE} pixels")));
-    }
-
-    let img = guard(|| materialcraft_picture::decode_as(bytes, format, &limits).map_err(image_error), failed)?;
+    // The header is read once: its size is checked before any pixel is decoded.
+    let check = |w: u32, h: u32| {
+        if w == 0 || h == 0 || w > MAX_SIDE || h > MAX_SIDE {
+            return Err(FormatError::Image(format!("{w}x{h} is outside 1..={MAX_SIDE} pixels")));
+        }
+        Ok(())
+    };
+    let img = guard(
+        || {
+            materialcraft_picture::decode_checked(bytes, format, &limits, check).map_err(|r| match r {
+                materialcraft_picture::Refusal::Check(e) => e,
+                materialcraft_picture::Refusal::Header(e) | materialcraft_picture::Refusal::Decode(e) => image_error(e),
+            })
+        },
+        failed,
+    )?;
+    let (w, h) = (img.width(), img.height());
     let gray = matches!(img.color(), image::ColorType::L8 | image::ColorType::L16 | image::ColorType::La8 | image::ColorType::La16);
     let float = matches!(img.color(), image::ColorType::Rgb32F | image::ColorType::Rgba32F);
     if gray {

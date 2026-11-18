@@ -12,12 +12,18 @@
 //! at 4:4:4 as `image`'s encoder wrote it, WebP lossless.
 //!
 //! JPEG pixels differ from `image`'s (zune-jpeg) by a few levels: the two decoders round the IDCT
-//! and the chroma upsampling differently. rusty_jpeg refuses a JPEG whose entropy-coded data is
-//! damaged, which zune-jpeg conceals; such a file (a bad Huffman code, or data that still ends
-//! early with an end-of-image marker added) goes to `image` instead, so it opens as it did before.
+//! and the chroma upsampling differently. Any JPEG rusty_jpeg refuses (a header it doesn't read,
+//! damaged entropy-coded data, a file cut short, a kind it doesn't decode) goes to `image`'s
+//! zune-jpeg decoder instead, per file, so it opens, or fails, exactly as it did before. Only a
+//! picture over the caller's limits is refused outright. Four-ink JPEGs (CMYK, YCCK) that reach
+//! that fallback come out right: `image` asks zune-jpeg for RGB, whose conversion is correct (its
+//! RGBA conversion garbles them, storytold/anicraft#447).
 //!
-//! Adapted from VectorCraft's house `vectorcraft-picture` (the same codecs and fallbacks), by way of
-//! TextureCraft's `texturecraft-picture`.
+//! [`decode_checked`] reads a picture's header once: the caller sees its size before any pixel is
+//! decoded, and the same reader goes on to decode it.
+//!
+//! Adapted from VectorCraft's house `vectorcraft-picture` by way of TextureCraft's
+//! `texturecraft-picture`, with Freehold Film's and Ani's rules for the JPEG fallback.
 
 use std::io::Cursor;
 
@@ -80,8 +86,56 @@ pub fn dimensions_as(data: &[u8], format: ImageFormat) -> ImageResult<(u32, u32)
             Ok((u32::from(dec.width()), u32::from(dec.height())))
         }
         ImageFormat::WebP => Ok(rusty_webp::WebPDecoder::new(Cursor::new(data)).map_err(|e| decoding(ImageFormat::WebP, e))?.dimensions()),
-        ImageFormat::Jpeg => jpeg_info(data).map(|i| (u32::from(i.width), u32::from(i.height))),
+        // A header rusty_jpeg refuses is read by image's decoder (zune-jpeg), as decode_jpeg falls back.
+        ImageFormat::Jpeg => match jpeg_info(data) {
+            Ok(i) => Ok((u32::from(i.width), u32::from(i.height))),
+            Err(_) => image::ImageReader::with_format(Cursor::new(data), ImageFormat::Jpeg).into_dimensions(),
+        },
         f => image::ImageReader::with_format(Cursor::new(data), f).into_dimensions(),
+    }
+}
+
+/// Why [`decode_checked`] gave no picture.
+#[derive(Debug)]
+pub enum Refusal<E> {
+    /// The header couldn't be read.
+    Header(ImageError),
+    /// The caller's check refused the size the header gave.
+    Check(E),
+    /// The header was read and accepted, and the pixels couldn't be decoded.
+    Decode(ImageError),
+}
+
+/// Decodes `data` as a picture of `format` within `limits`, reading its header once: `check` sees
+/// the header's width and height before any pixel is decoded or allocated, and refuses by
+/// returning an error. The replacement for asking for the dimensions, then decoding (two reads of
+/// the same header). PNG, JPEG, WebP and GIF are read once by the house codecs; other formats go
+/// to `image` (its size read, then its decode, exactly as before), and so does a JPEG whose header
+/// rusty_jpeg refuses.
+pub fn decode_checked<E>(data: &[u8], format: ImageFormat, limits: &Limits, check: impl FnOnce(u32, u32) -> Result<(), E>) -> Result<DynamicImage, Refusal<E>> {
+    match format {
+        ImageFormat::Png => {
+            let reader = png_reader(data, limits).map_err(Refusal::Header)?;
+            check(reader.info().width, reader.info().height).map_err(Refusal::Check)?;
+            png_pixels(reader, limits).map_err(Refusal::Decode)
+        }
+        ImageFormat::WebP => {
+            let dec = rusty_webp::WebPDecoder::new(Cursor::new(data)).map_err(|e| Refusal::Header(decoding(ImageFormat::WebP, e)))?;
+            let (width, height) = dec.dimensions();
+            check(width, height).map_err(Refusal::Check)?;
+            webp_pixels(dec, limits).map_err(Refusal::Decode)
+        }
+        ImageFormat::Gif => {
+            let dec = gif_reader(data).map_err(Refusal::Header)?;
+            check(u32::from(dec.width()), u32::from(dec.height())).map_err(Refusal::Check)?;
+            gif_pixels(dec, limits).map_err(Refusal::Decode)
+        }
+        ImageFormat::Jpeg => jpeg_checked(data, limits, check, &mut true),
+        f => {
+            let (width, height) = image::ImageReader::with_format(Cursor::new(data), f).into_dimensions().map_err(Refusal::Header)?;
+            check(width, height).map_err(Refusal::Check)?;
+            decode_as(data, f, limits).map_err(Refusal::Decode)
+        }
     }
 }
 
@@ -152,8 +206,12 @@ fn buffer<P: Pixel>(width: u32, height: u32, data: Vec<P::Subpixel>) -> ImageRes
 
 /// A PNG (only) within `limits`, as `image` decoded it.
 fn decode_png(data: &[u8], limits: &Limits) -> ImageResult<DynamicImage> {
+    png_pixels(png_reader(data, limits)?, limits)
+}
+
+/// The pixels of a PNG whose header `reader` has read.
+fn png_pixels(mut reader: rusty_png::Reader<Cursor<&[u8]>>, limits: &Limits) -> ImageResult<DynamicImage> {
     use rusty_png::{BitDepth, ColorType};
-    let mut reader = png_reader(data, limits)?;
     let (color, depth) = reader.output_color_type();
     let (width, height) = (reader.info().width, reader.info().height);
     check_limits(limits, width, height, reader.output_buffer_size() as u64)?;
@@ -184,10 +242,19 @@ fn decode_png(data: &[u8], limits: &Limits) -> ImageResult<DynamicImage> {
 /// the frame at its offset, transparent black around it, transparent pixels keeping their
 /// palette colour with alpha 0.
 fn decode_gif(data: &[u8], limits: &Limits) -> ImageResult<DynamicImage> {
-    let gif = |e: rusty_gif::DecodingError| decoding(ImageFormat::Gif, e);
+    gif_pixels(gif_reader(data)?, limits)
+}
+
+/// A GIF decoder past the header, giving RGBA frames.
+fn gif_reader(data: &[u8]) -> ImageResult<rusty_gif::Decoder<Cursor<&[u8]>>> {
     let mut opts = rusty_gif::DecodeOptions::new();
     opts.set_color_output(rusty_gif::ColorOutput::RGBA);
-    let mut dec = opts.read_info(Cursor::new(data)).map_err(gif)?;
+    opts.read_info(Cursor::new(data)).map_err(|e| decoding(ImageFormat::Gif, e))
+}
+
+/// The first frame of a GIF whose header `dec` has read, on its full canvas.
+fn gif_pixels(mut dec: rusty_gif::Decoder<Cursor<&[u8]>>, limits: &Limits) -> ImageResult<DynamicImage> {
+    let gif = |e: rusty_gif::DecodingError| decoding(ImageFormat::Gif, e);
     let (width, height) = (u32::from(dec.width()), u32::from(dec.height()));
     check_limits(limits, width, height, u64::from(width) * u64::from(height) * 4)?;
     let (cw, ch) = (width as usize, height as usize);
@@ -212,8 +279,13 @@ fn decode_gif(data: &[u8], limits: &Limits) -> ImageResult<DynamicImage> {
 
 /// A WebP (still, or an animation's first frame): RGBA with alpha, RGB without.
 fn decode_webp(data: &[u8], limits: &Limits) -> ImageResult<DynamicImage> {
+    let dec = rusty_webp::WebPDecoder::new(Cursor::new(data)).map_err(|e| decoding(ImageFormat::WebP, e))?;
+    webp_pixels(dec, limits)
+}
+
+/// The pixels of a WebP whose header `dec` has read.
+fn webp_pixels(mut dec: rusty_webp::WebPDecoder<Cursor<&[u8]>>, limits: &Limits) -> ImageResult<DynamicImage> {
     let webp = |e: rusty_webp::DecodingError| decoding(ImageFormat::WebP, e);
-    let mut dec = rusty_webp::WebPDecoder::new(Cursor::new(data)).map_err(webp)?;
     let (width, height) = dec.dimensions();
     let alpha = dec.has_alpha();
     let len = dec.output_buffer_size().ok_or_else(|| limit(LimitErrorKind::InsufficientMemory))?;
@@ -223,14 +295,23 @@ fn decode_webp(data: &[u8], limits: &Limits) -> ImageResult<DynamicImage> {
     Ok(if alpha { DynamicImage::ImageRgba8(buffer::<Rgba<u8>>(width, height, buf)?) } else { DynamicImage::ImageRgb8(buffer::<Rgb<u8>>(width, height, buf)?) })
 }
 
-/// Whether rusty_jpeg gave up on damaged data that zune-jpeg (`image`) conceals: a bad Huffman
-/// code in the entropy-coded data, or data that ends before the picture does.
-fn damaged_jpeg(e: &rusty_jpeg::decode::Error) -> bool {
-    match e {
-        rusty_jpeg::decode::Error::UnexpectedEof => true,
-        rusty_jpeg::decode::Error::Format(m) => m == "failed to decode huffman code",
-        _ => false,
+/// A JPEG rusty_jpeg refused, decoded by `image` (zune-jpeg) as before the swap, within `limits`.
+/// `image` asks zune-jpeg for RGB when the file is CMYK or YCCK, which converts them correctly.
+fn zune_jpeg(data: &[u8], limits: &Limits) -> ImageResult<DynamicImage> {
+    let mut reader = image::ImageReader::with_format(Cursor::new(data), ImageFormat::Jpeg);
+    reader.limits(limits.clone());
+    reader.decode()
+}
+
+/// Whether [`decode`] reads `data` with rusty_jpeg (true) or falls back to zune-jpeg (false), with
+/// `image`'s default limits; for tests and the comparison tool. `None` when it isn't a JPEG.
+pub fn jpeg_reads_with_rusty_jpeg(data: &[u8]) -> Option<bool> {
+    if format(data) != Some(ImageFormat::Jpeg) {
+        return None;
     }
+    let mut rusty = true;
+    let _ = jpeg_checked(data, &Limits::default(), |_, _| Ok::<(), ()>(()), &mut rusty);
+    Some(rusty)
 }
 
 fn jpeg_error(e: rusty_jpeg::decode::Error) -> ImageError {
@@ -247,66 +328,63 @@ fn jpeg_info(data: &[u8]) -> ImageResult<rusty_jpeg::decode::ImageInfo> {
     dec.info().ok_or_else(|| decoding(ImageFormat::Jpeg, "JPEG without a frame"))
 }
 
-/// The message rusty_jpeg is given when a JPEG's header is over the caller's limits.
-const OVER_LIMITS: &str = "JPEG over the decoding limits";
-
-/// `data` decoded by rusty_jpeg, retried with an end-of-image marker added when it is cut short
-/// (often only that marker is missing), as zune-jpeg read such files.
-fn jpeg_pixels(data: &[u8], limits: &Limits) -> Result<(Vec<u8>, rusty_jpeg::decode::ImageInfo), rusty_jpeg::decode::Error> {
-    use rusty_jpeg::decode::{Decoder, Error, PixelFormat};
-    let run = |bytes: &[u8]| -> Result<(Vec<u8>, rusty_jpeg::decode::ImageInfo), Error> {
-        let mut dec = Decoder::new(bytes);
-        dec.read_info()?;
-        if let Some(info) = dec.info() {
-            let per = match info.pixel_format {
-                PixelFormat::L8 => 1,
-                PixelFormat::L16 => 2,
-                PixelFormat::RGB24 => 3,
-                PixelFormat::CMYK32 => 4,
-            };
-            let bytes = u64::from(info.width) * u64::from(info.height) * per;
-            if limits.check_dimensions(u32::from(info.width), u32::from(info.height)).is_err() || limits.max_alloc.is_some_and(|m| bytes > m) {
-                return Err(Error::Format(OVER_LIMITS.into()));
-            }
-        }
-        if let Some(max) = limits.max_alloc {
-            dec.set_max_decoding_buffer_size(usize::try_from(max).unwrap_or(usize::MAX));
-        }
-        let pixels = dec.decode()?;
-        let info = dec.info().ok_or_else(|| Error::Format("JPEG without a frame".into()))?;
-        Ok((pixels, info))
-    };
-    match run(data) {
-        Err(Error::UnexpectedEof) => {
-            let mut padded = Vec::with_capacity(data.len() + 2);
-            padded.extend_from_slice(data);
-            padded.extend_from_slice(&[0xFF, 0xD9]);
-            run(&padded)
-        }
-        other => other,
+/// A JPEG as `image` 0.25 returned it: grey stays grey, colour (YCbCr, RGB, CMYK, YCCK) is RGB.
+fn decode_jpeg(data: &[u8], limits: &Limits) -> ImageResult<DynamicImage> {
+    match jpeg_checked(data, limits, |_, _| Ok::<(), std::convert::Infallible>(()), &mut true) {
+        Ok(img) => Ok(img),
+        Err(Refusal::Header(e) | Refusal::Decode(e)) => Err(e),
+        Err(Refusal::Check(never)) => match never {},
     }
 }
 
-/// A JPEG as `image` 0.25 returned it: grey stays grey, colour (YCbCr, RGB, CMYK, YCCK) is RGB.
-/// Like `image`, a file cut short still opens. A file whose entropy-coded data rusty_jpeg refuses
-/// as damaged goes to `image` (zune-jpeg), which conceals the damage, as it did before; any
-/// other error is the picture's.
-fn decode_jpeg(data: &[u8], limits: &Limits) -> ImageResult<DynamicImage> {
-    use rusty_jpeg::decode::PixelFormat;
-    let info = jpeg_info(data)?;
-    check_limits(limits, u32::from(info.width), u32::from(info.height), 0)?;
-    let (pixels, info) = match jpeg_pixels(data, limits) {
-        Ok(d) => d,
-        Err(e) if damaged_jpeg(&e) => {
-            let mut reader = image::ImageReader::with_format(Cursor::new(data), ImageFormat::Jpeg);
-            reader.limits(limits.clone());
-            return reader.decode();
+/// A JPEG read with one read of its header: rusty_jpeg reads the header and, once `check` accepts
+/// the size, decodes the pixels with the same decoder. A header rusty_jpeg refuses, and any file
+/// whose pixels it refuses (damaged data, a file cut short, a kind it doesn't decode), goes to
+/// `image` (zune-jpeg), as it did before the swap, and `rusty` is set to false; only a picture over
+/// `limits` is refused here.
+fn jpeg_checked<E>(data: &[u8], limits: &Limits, check: impl FnOnce(u32, u32) -> Result<(), E>, rusty: &mut bool) -> Result<DynamicImage, Refusal<E>> {
+    use rusty_jpeg::decode::{Decoder, PixelFormat};
+    let mut dec = Decoder::new(data);
+    let info = match dec.read_info().ok().and_then(|()| dec.info()) {
+        Some(info) => info,
+        None => {
+            *rusty = false;
+            let (width, height) = image::ImageReader::with_format(Cursor::new(data), ImageFormat::Jpeg).into_dimensions().map_err(Refusal::Header)?;
+            check(width, height).map_err(Refusal::Check)?;
+            return zune_jpeg(data, limits).map_err(Refusal::Decode);
         }
-        Err(rusty_jpeg::decode::Error::Format(m)) if m == OVER_LIMITS => return Err(limit(LimitErrorKind::InsufficientMemory)),
-        Err(e) => return Err(jpeg_error(e)),
     };
     let (width, height) = (u32::from(info.width), u32::from(info.height));
-    Ok(match info.pixel_format {
+    check(width, height).map_err(Refusal::Check)?;
+    check_limits(limits, width, height, 0).map_err(Refusal::Decode)?;
+    let per = match info.pixel_format {
+        PixelFormat::L8 => 1,
+        PixelFormat::L16 => 2,
+        PixelFormat::RGB24 => 3,
+        PixelFormat::CMYK32 => 4,
+    };
+    if limits.max_alloc.is_some_and(|m| u64::from(width) * u64::from(height) * per > m) {
+        return Err(Refusal::Decode(limit(LimitErrorKind::InsufficientMemory)));
+    }
+    if let Some(max) = limits.max_alloc {
+        dec.set_max_decoding_buffer_size(usize::try_from(max).unwrap_or(usize::MAX));
+    }
+    let pixels = match dec.decode() {
+        Ok(p) => p,
+        Err(_) => {
+            *rusty = false;
+            return zune_jpeg(data, limits).map_err(Refusal::Decode);
+        }
+    };
+    // The pixel format as the decoder reports it after decoding (what the earlier glue used).
+    let pixel_format = dec.info().map_or(info.pixel_format, |i| i.pixel_format);
+    jpeg_image(width, height, pixel_format, pixels).map_err(Refusal::Decode)
+}
+
+/// rusty_jpeg's pixels as the `DynamicImage` `image` 0.25 gave for the same file.
+fn jpeg_image(width: u32, height: u32, pixel_format: rusty_jpeg::decode::PixelFormat, pixels: Vec<u8>) -> ImageResult<DynamicImage> {
+    use rusty_jpeg::decode::PixelFormat;
+    Ok(match pixel_format {
         PixelFormat::L8 => DynamicImage::ImageLuma8(buffer::<Luma<u8>>(width, height, pixels)?),
         PixelFormat::L16 => {
             let samples: Vec<u16> = pixels.as_chunks::<2>().0.iter().map(|&c| u16::from_ne_bytes(c)).collect();
