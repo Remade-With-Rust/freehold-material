@@ -169,7 +169,7 @@ fn browser_save_copy_preserves_the_original_path_and_unsaved_changes() {
         request.name = "Copy".into();
 
         PackageSave::finish(&mut app, true, |name, bytes| {
-            assert_eq!(name, if archive { "Copy.mcraft" } else { "Copy_sbs.zip" });
+            assert_eq!(name, if archive { "Copy.free-material" } else { "Copy_sbs.zip" });
             assert!(zip::ZipArchive::new(std::io::Cursor::new(bytes)).is_ok());
             Ok(())
         });
@@ -229,7 +229,7 @@ fn browser_save_dialog_snapshot() {
     let directory = std::path::PathBuf::from(std::env::var_os("MC_SNAPSHOT_DIR").unwrap());
     std::fs::create_dir_all(&directory).unwrap();
     harness.render().unwrap().save(directory.join("browser-save-package.png")).unwrap();
-    harness.get_by_label("MaterialCraft Project (*.mcraft)").click();
+    harness.get_by_label("Freehold Material Project (*.free-material)").click();
     harness.run();
     harness.render().unwrap().save(directory.join("browser-save-project.png")).unwrap();
 }

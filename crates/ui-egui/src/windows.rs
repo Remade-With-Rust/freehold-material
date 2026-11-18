@@ -218,17 +218,15 @@ fn preferences(app: &mut MaterialCraftApp, ctx: &egui::Context) {
 
 fn about(app: &mut MaterialCraftApp, ctx: &egui::Context) {
     let mut open = true;
-    modal(ctx, "about", tr("About MaterialCraft"), &mut open, vec2(400.0, 260.0), |ui| {
+    modal(ctx, "about", tr("About Freehold Material"), &mut open, vec2(400.0, 260.0), |ui| {
         let tk = Tokens::get(ui.ctx());
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new("MaterialCraft").size(22.0).strong().color(tk.accent));
+            ui.label(RichText::new("Freehold Material").size(22.0).strong().color(tk.accent));
             ui.label(format!("{} {}", tr("Version"), materialcraft_engine::VERSION));
             ui.add_space(6.0);
             ui.label(tr("Node-based procedural materials, built in pure Rust."));
-            ui.label(tr("An open-source Crafting App by the ArtCraft team and community."));
+            ui.label("Freehold Material is based on MaterialCraft by the ArtCraft team. MIT OR Apache-2.0.");
             ui.add_space(6.0);
-            ui.hyperlink_to("getartcraft.com/apps/materialcraft", "https://getartcraft.com/apps/materialcraft");
-            ui.hyperlink_to("discord.gg/artcraft", "https://discord.gg/artcraft");
             ui.add_space(6.0);
             ui.label(RichText::new("MIT OR Apache-2.0").size(11.0).color(tk.text_dim));
         });
@@ -291,15 +289,13 @@ fn home(app: &mut MaterialCraftApp, ctx: &egui::Context) {
                     crate::menus::invoke(app, ui.ctx(), "file.open");
                 }
                 ui.add_space(16.0);
-                ui.hyperlink_to(tr("Documentation"), "https://github.com/storytold/materialcraft#readme");
-                ui.hyperlink_to(tr("Community (Discord)"), "https://discord.gg/artcraft");
-                ui.hyperlink_to("getartcraft.com", "https://getartcraft.com/apps/materialcraft");
+                ui.hyperlink_to(tr("Documentation"), "https://mata.network/help");
                 ui.add_space(16.0);
                 ui.checkbox(&mut app.ui.prefs.show_home, tr("Show at startup"));
             });
             ui.separator();
             ui.vertical(|ui| {
-                ui.label(RichText::new(tr("Welcome to MaterialCraft")).size(18.0).strong().color(tk.text_strong));
+                ui.label(RichText::new(tr("Welcome to Freehold Material")).size(18.0).strong().color(tk.text_strong));
                 ui.label(
                     RichText::new(tr(
                         "Build tileable materials from noises, patterns and filters, see them live in 2D and 3D, and export the maps for any engine.",
@@ -376,7 +372,7 @@ pub fn console(app: &mut MaterialCraftApp, ui: &mut Ui) {
             ui.label(console_line(format!("node {}: {error}", id.0), tk.danger));
         }
         if placeholders > 0 {
-            let text = format!("{placeholders} {}", tr("placeholder node(s) stand in for nodes MaterialCraft doesn't have yet (see the warnings above)"));
+            let text = format!("{placeholders} {}", tr("placeholder node(s) stand in for nodes Freehold Material doesn't have yet (see the warnings above)"));
             ui.label(console_line(text, tk.warning));
         }
     });
@@ -431,15 +427,15 @@ pub fn function_summary(app: &mut MaterialCraftApp, ui: &mut Ui, node: NodeId, p
 }
 
 /// Project formats offered by File ▸ Open.
-pub const OPEN_EXTS: &[&str] = &["sbs", "mcraft"];
+pub const OPEN_EXTS: &[&str] = &["sbs", "free-material", "mcraft"];
 
 pub(crate) fn package_filters(open: bool, archive: bool) -> Vec<(&'static str, &'static [&'static str])> {
-    let mut filters: Vec<(&str, &[&str])> = vec![("SBS XML Package (*.sbs)", &["sbs"]), ("MaterialCraft Project (*.mcraft)", &["mcraft"])];
+    let mut filters: Vec<(&str, &[&str])> = vec![("SBS XML Package (*.sbs)", &["sbs"]), ("Freehold Material Project (*.free-material)", &["free-material"])];
     if archive {
         filters.reverse();
     }
     if open {
-        filters.insert(0, ("All formats (*.sbs *.mcraft)", OPEN_EXTS));
+        filters.insert(0, ("All formats (*.sbs *.free-material)", OPEN_EXTS));
     }
     filters
 }
@@ -539,7 +535,7 @@ pub fn file_action(app: &mut MaterialCraftApp, ctx: &egui::Context, id: &str) ->
             }
             "file.sendToTextureCraft" => {
                 if app.run("file.sendToTextureCraft", json!({})).is_some() {
-                    app.toast(tr("Sent to TextureCraft: find it on the shelf under My smart materials"), false);
+                    app.toast(tr("Sent to Freehold Texture: find it on the shelf under My smart materials"), false);
                 }
                 true
             }
@@ -590,6 +586,7 @@ pub(crate) fn open_path_now(app: &mut MaterialCraftApp, path: &str) {
         app.ui.frame_all = true;
         app.toast(format!("{} {path}", tr("Opened")), false);
         after_open(app);
+        crate::freehold_locate::ask(app);
     }
 }
 

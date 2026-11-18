@@ -27,11 +27,11 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             "Open...",
             ["File"],
             Some("Ctrl+O"),
-            "{path} opens an SBS or MaterialCraft package; returns `warnings` and `path` (null when unsupported content requires Save As)",
+            "{path} opens an SBS or Freehold Material package; returns `warnings` and `path` (null when unsupported content requires Save As)",
             always,
             open
         ),
-        cmd!("file.save", "Save", ["File"], Some("Ctrl+S"), "{path?} saves .sbs with adjacent resources or an independent .mcraft archive", has_package, save),
+        cmd!("file.save", "Save", ["File"], Some("Ctrl+S"), "{path?} saves .sbs with adjacent resources or an independent .free-material archive", has_package, save),
         cmd!("file.saveAs", "Save as...", ["File"], Some("Ctrl+Shift+S"), "{path} saves the package under a new name", has_package, save),
         cmd!(
             "file.export",
@@ -139,6 +139,19 @@ pub fn package_path(path: &str) -> String {
 
 pub fn is_mcraft(path: &str) -> bool {
     has_extension(path, materialcraft_formats::project::EXT)
+        || (has_extension(path, materialcraft_formats::project::OLD_EXT) && materialcraft_core::reads_old("extension:mcraft"))
+}
+
+/// Where Save writes a package opened from `path` (Freehold): the same name under the new extension when
+/// `path` is an archive under the old app's extension and that name is free, else `path` itself.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn save_path_for(path: &str) -> String {
+    let p = std::path::Path::new(path);
+    if !has_extension(path, materialcraft_formats::project::OLD_EXT) || !materialcraft_core::reads_old("extension:mcraft") {
+        return path.to_string();
+    }
+    let new = p.with_extension(materialcraft_formats::project::EXT);
+    if new.exists() { path.to_string() } else { new.to_string_lossy().into_owned() }
 }
 
 pub fn open_bytes(session: &mut Session, bytes: &[u8], name: Option<String>) -> Result<()> {
@@ -165,6 +178,9 @@ pub fn open_bytes_linked(session: &mut Session, bytes: &[u8], name: Option<Strin
     for (path, source) in &session.pkg.dependencies {
         read.pkg.dependencies.entry(path.clone()).or_insert_with(|| source.clone());
     }
+    if let Some(name) = &name {
+        crate::freehold_paths::apply_link_cache(&mut read.pkg, name);
+    }
     let link_warnings = crate::linked_files::load(&mut read.pkg);
     let path = if read.warnings.is_empty() { name } else { None };
     read.warnings.extend(link_warnings);
@@ -177,7 +193,7 @@ pub fn open_bytes_linked(session: &mut Session, bytes: &[u8], name: Option<Strin
 }
 
 pub(crate) fn read_package_bytes(bytes: &[u8], name: &str, linked: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<materialcraft_formats::sbs::SbsRead> {
-    if materialcraft_formats::project::is_archive(bytes) || is_mcraft(name) {
+    if materialcraft_formats::project::is_archive(bytes) || (is_mcraft(name) && !materialcraft_formats::sbs::is_sbs(bytes)) {
         return Ok(materialcraft_formats::project::read(bytes, name)?);
     }
 
@@ -204,16 +220,20 @@ pub(crate) fn save_bytes_at(session: &Session, path: Option<&str>) -> Result<Vec
 
 fn package_for_save(session: &Session, path: Option<&str>) -> Package {
     let mut package = session.pkg.clone();
+    crate::freehold_paths::remember_found(&package, path);
+    if path.is_none() {
+        crate::freehold_paths::store_references(&mut package, None);
+    }
     if let Some(path) = path {
         for resource in &mut package.resources {
             if !resource.source.is_empty() {
-                resource.source = crate::document_path::relative(path, &resource.source);
+                resource.source = crate::freehold_paths::stored(Some(path), &resource.source);
             }
         }
 
         for instance in package.graphs.iter_mut().flat_map(|graph| graph.instances_mut()) {
             if !instance.package.is_empty() {
-                instance.package = crate::document_path::relative(path, &instance.package);
+                instance.package = crate::freehold_paths::stored(Some(path), &instance.package);
             }
         }
     }
@@ -276,7 +296,7 @@ fn open(session: &mut Session, parameters: &J) -> Result<J> {
 fn save(s: &mut Session, p: &J) -> Result<J> {
     let path = match strp(p, "path") {
         Some(path) => package_path(path),
-        None => s.path.clone().ok_or_else(|| bad("file.save", "the package has no file yet (new, or opened from another program): give a `path`"))?,
+        None => save_path_for(&s.path.clone().ok_or_else(|| bad("file.save", "the package has no file yet (new, or opened from another program): give a `path`"))?),
     };
 
     let path = crate::document_path::normalize(&path);
@@ -314,6 +334,9 @@ pub fn export_outputs(s: &Session, request: &ExportRequest) -> Result<Vec<Export
     let mut options = materialcraft_eval::Options::new(&decoder);
     options.environment = s.environment;
     let cooked = materialcraft_eval::cook(&package, request.graph, &options, &s.cache);
+    if let Some(e) = cooked.nodes.values().filter_map(|r| r.error.as_deref()).find(|e| e.contains(materialcraft_nodes::freehold_budget::EXCEEDED)) {
+        return Err(bad("file.export", e.to_string()));
+    }
 
     let mut files = Vec::new();
     let mut names = std::collections::HashSet::new();

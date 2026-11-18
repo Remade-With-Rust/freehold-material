@@ -139,3 +139,7 @@ pub use function_graph_target::FunctionGraphTarget;
 pub use pattern_edit::PatternEdit;
 
 mod exposed_input_commands;
+
+
+/// Freehold: no absolute paths in saved files, and locating a package that can't be found.
+pub mod freehold_paths;

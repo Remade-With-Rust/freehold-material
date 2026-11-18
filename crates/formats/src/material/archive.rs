@@ -90,7 +90,7 @@ pub fn read_material(bytes: &[u8]) -> Result<(Manifest, Vec<u8>)> {
     };
 
     let manifest: Manifest = serde_json::from_slice(&read(MANIFEST, MAX_JSON)?).map_err(|e| bad(e.to_string()))?;
-    if manifest.format != FORMAT || manifest.version != VERSION {
+    if manifest.format != FORMAT || !(1..=VERSION).contains(&manifest.version) {
         return Err(bad(format!("unsupported {} version {}", manifest.format, manifest.version)));
     }
     let source = read(&manifest.source, MAX_RESOURCE)?;
@@ -149,7 +149,9 @@ mod tests {
         assert_eq!(json["parameters"][0]["id"], "rough");
         assert_eq!(json["parameters"][0]["value"], serde_json::json!({"t": "float", "v": 0.25}));
 
-        let newer = Manifest { version: VERSION + 1, ..m };
+        let newer = Manifest { version: VERSION + 1, ..m.clone() };
+        // Version 1 (the same schema; Freehold Texture -1's version) still reads.
+        assert!(read_material(&write_material(&Manifest { version: 1, ..m.clone() }, &[], b"").unwrap()).is_ok());
         assert!(read_material(&write_material(&newer, &[], b"").unwrap()).is_err());
         assert!(!is_material(b"not a zip"));
         assert!(read_material(b"garbage").is_err());

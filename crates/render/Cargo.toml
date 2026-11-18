@@ -1,6 +1,6 @@
 [package]
 name = "materialcraft-render"
-description = "MaterialCraft 3D view: a PBR preview renderer with image-based lighting and parallax"
+description = "Freehold Material 3D view: a PBR preview renderer with image-based lighting and parallax"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

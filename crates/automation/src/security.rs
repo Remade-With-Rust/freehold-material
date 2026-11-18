@@ -26,7 +26,7 @@ pub const MAX_BATCH_STEPS: usize = 256;
 
 /// The token file the app (and `serve --port`) writes when the environment gives no token.
 pub fn token_file(port: u16) -> PathBuf {
-    std::env::temp_dir().join(format!("materialcraft-control-{port}.token"))
+    std::env::temp_dir().join(format!("freehold-material-control-{port}.token"))
 }
 
 /// The app accepts any environment token of at least 16 characters; generated ones are 64 hex.

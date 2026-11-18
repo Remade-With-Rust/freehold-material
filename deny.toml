@@ -1,0 +1,87 @@
+# Written by brandkit, from Light's: upstream Material has none.
+# Code dependencies follow the same rule as assets: permissive licences only. Copyleft (GPL, AGPL, LGPL)
+# is never linked.
+
+[graph]
+all-features = true
+
+[licenses]
+confidence-threshold = 0.9
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "BSL-1.0",
+    "CC0-1.0",
+    # rusty_jpeg: "(MIT OR Apache-2.0) AND IJG". The IJG licence asks for an attribution line, which is in NOTICE.
+    "IJG",
+]
+
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "allow"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+# craft-libs comes from the Freehold branch by path, desktop and CLI alike.
+# rusty_json_turbo (Remade With Rust): the serde_json fork patched in for the whole graph.
+allow-git = [
+    # The reviewed egui 0.37 and winit 0.30 fork revisions (immutable pins in Cargo.toml).
+    "https://github.com/storytold/egui",
+    "https://github.com/storytold/winit",
+    "https://github.com/Remade-With-Rust/rusty_json_turbo",
+]
+
+[advisories]
+yanked = "warn"
+ignore = [
+    # zvariant, zbus_names and zvariant_derive are unmaintained (no vulnerability, and no fixed release to move
+    # to). They reach the tree as the D-Bus stack behind `accesskit_unix` -> `atspi` (Linux accessibility).
+    { id = "RUSTSEC-2026-0370", reason = "zvariant unmaintained; Linux D-Bus stack" },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names unmaintained; Linux D-Bus stack" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive unmaintained; Linux D-Bus stack" },
+    # paste is unmaintained, no flaw reported: a compile-time macro, through exr -> pulp (EXR reading and writing).
+    { id = "RUSTSEC-2024-0436", reason = "paste unmaintained, compile time only; through exr (EXR)" },
+    # zip 2 (Material's own package reader and writer, crates/formats): all four advisories are in
+    # ZipArchive::extract / ZipStreamReader::extract, which Material never calls (it reads members by name into
+    # memory). A `forbid` in tools/materialcraft.toml stops an `.extract(` call being added. The fixed line is
+    # zip 9, a semver-major move for upstream to make.
+    { id = "RUSTSEC-2026-0367", reason = "zip 2 extract only, never called" },
+    { id = "RUSTSEC-2026-0368", reason = "zip 2 extract only, never called" },
+    { id = "RUSTSEC-2026-0369", reason = "zip 2 extract only, never called" },
+    { id = "RUSTSEC-2026-0429", reason = "zip 2 extract only, never called" },
+    # Published after the 11-11 config (checked 2026-11-18): -0545 is in zip's AES decryption, which Material's zip
+    # is built without (features: deflate only, no aes-crypto); -0548 is in ZipStreamReader, which Material never
+    # uses (it opens archives with ZipArchive and reads members by name). The fixes are in zip 9, not
+    # semver-compatible with zip 2. chrono is unmaintained, with no flaw reported (craft-update, rmcp, schemars).
+    { id = "RUSTSEC-2026-0545", reason = "zip AES only; Material's zip has no aes-crypto feature" },
+    { id = "RUSTSEC-2026-0548", reason = "zip ZipStreamReader only; never used" },
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, no flaw; craft-update, rmcp, schemars" },
+]
+
+# egui's default UI fonts (Ubuntu-Light, Hack, emoji-icon-font): font licences, attributed as
+# dependency-bundled assets.
+[[licenses.exceptions]]
+crate = "epaint_default_fonts"
+allow = ["OFL-1.1", "Ubuntu-font-1.0"]
+
+# craft-update's TLS (ureq -> rustls-platform-verifier) carries these CA bundles, CDLA-Permissive-2.0 data.
+# The updater asks nobody in Freehold builds unless MATA names a release (craft-libs' Freehold seam).
+[[licenses.exceptions]]
+crate = "webpki-roots"
+allow = ["CDLA-Permissive-2.0"]
+
+[[licenses.exceptions]]
+crate = "webpki-root-certs"
+allow = ["CDLA-Permissive-2.0"]

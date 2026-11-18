@@ -48,6 +48,7 @@ pub(crate) fn resolve(owner: &str, reference: &str) -> String {
     normalize(&std::path::Path::new(owner).parent().unwrap_or(std::path::Path::new("")).join(path).to_string_lossy())
 }
 
+#[allow(dead_code)] // Freehold: saves store host paths with freehold_paths::stored
 pub(crate) fn relative(owner: &str, source: &str) -> String {
     if source.contains("://") {
         return source.to_string();

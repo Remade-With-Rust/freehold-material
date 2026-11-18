@@ -33,6 +33,7 @@ pub(crate) fn cook(context: &CookContext) -> CookResult {
     let mut remaining = MAX_VISITS;
     while let Some(mut visit) = pending.pop() {
         remaining = remaining.checked_sub(1).ok_or("pattern graph exceeded its execution budget")?;
+        crate::freehold_budget::check_current()?;
         let node = nodes.get(&visit.node).ok_or("missing pattern node")?;
         if node.kind == PatternNodeKind::Dot {
             if let Some(Some(child)) = node.children.first() {

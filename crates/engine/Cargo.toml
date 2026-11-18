@@ -1,6 +1,6 @@
 [package]
 name = "materialcraft-engine"
-description = "MaterialCraft session, command registry, inspection and sample materials"
+description = "Freehold Material session, command registry, inspection and sample materials"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

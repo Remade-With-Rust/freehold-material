@@ -32,6 +32,11 @@ pub(crate) enum Then {
     SaveImage(Box<Image>),
     /// The parameters `graph.input.bind` runs with, before the path
     BindInput(Value, GraphRef),
+    /// Freehold: the file for a package `document` refers to and couldn't find
+    LocatePackage {
+        document: u64,
+        missing: String,
+    },
 }
 
 /// The active graph when a dialog was requested. Its index can pass to another graph when one is deleted, so its folder-qualified path is part of the identity
@@ -70,7 +75,7 @@ pub(crate) fn ask(app: &mut MaterialCraftApp, dialog: FileDialog, then: Then) {
 
 fn save_dialog(app: &MaterialCraftApp) -> FileDialog {
     let archive = app.session.path.as_deref().is_some_and(materialcraft_engine::file_cmds::is_mcraft);
-    let extension = if archive { "mcraft" } else { "sbs" };
+    let extension = if archive { materialcraft_engine::formats::project::EXT } else { "sbs" };
     let name = format!("{}.{extension}", materialcraft_engine::formats::safe_file_name(&app.session.pkg.name));
 
     crate::windows::package_dialog(false, archive).file_name(name)
@@ -117,6 +122,7 @@ fn chosen(app: &mut MaterialCraftApp, then: Then, path: &std::path::Path) {
     let picked = path.display().to_string();
     match then {
         Then::OpenPackage => crate::windows::open_path(app, &picked),
+        Then::LocatePackage { document, missing } => crate::freehold_locate::located(app, document, &missing, &picked),
         Then::SavePackage { document, copy, before_action } => {
             let saved = save_to(app, document, copy, &picked);
             if before_action {

@@ -41,7 +41,7 @@ version = "0.4.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
-repository = "https://github.com/storytold/materialcraft"
+repository = "https://mata.network/help"
 
 [workspace.dependencies]
 # Remade With Rust: pure-Rust allocator (a double free aborts instead of handing one block to
@@ -178,3 +178,12 @@ opt-level = 3
 opt-level = 3
 [profile.wasm-release.package.glam]
 opt-level = 3
+
+[patch."https://github.com/storytold/craft-libs"]
+craft-ui = { path = "../craft-libs-6e03f65/crates/ui" }
+craft-window = { path = "../craft-libs-6e03f65/crates/window" }
+craft-update = { path = "../craft-libs-6e03f65/crates/update" }
+craft-dialogs = { path = "../craft-libs-6e03f65/crates/dialogs" }
+craft-keymap = { path = "../craft-libs-6e03f65/crates/keymap" }
+craft-quit = { path = "../craft-libs-6e03f65/crates/quit" }
+craft-menu = { path = "../craft-libs-6e03f65/crates/menu" }

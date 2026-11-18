@@ -60,14 +60,14 @@ fn today() -> Option<String> {
 }
 
 fn windows_resources() {
-    let name = std::env::var("CARGO_PKG_NAME").unwrap_or_else(|_| "materialcraft".into());
-    let description = if name.ends_with("-cli") { "MaterialCraft command-line tool" } else { "MaterialCraft procedural material designer" };
+    let name = std::env::var("CARGO_PKG_NAME").unwrap_or_else(|_| "freehold-material".into());
+    let description = if name.ends_with("-cli") { "Freehold Material command-line tool" } else { "Freehold Material procedural material designer" };
     let mut res = winresource::WindowsResource::new();
     res.set_icon(ICON)
-        .set("ProductName", "MaterialCraft")
+        .set("ProductName", "Freehold Material")
         .set("FileDescription", description)
-        .set("CompanyName", "Learning Machines LLC")
-        .set("LegalCopyright", "Copyright (c) the MaterialCraft contributors. MIT OR Apache-2.0.")
+        .set("CompanyName", "Freehold")
+        .set("LegalCopyright", "Copyright (c) 2026 ArtCraft Team and the MaterialCraft contributors, and the Freehold Material contributors. MIT OR Apache-2.0.")
         .set("OriginalFilename", &format!("{name}.exe"))
         .set("InternalName", &name);
     if let Err(e) = res.compile() {

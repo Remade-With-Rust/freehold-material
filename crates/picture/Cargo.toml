@@ -3,7 +3,7 @@ name = "materialcraft-picture"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "MaterialCraft raster pictures: PNG, JPEG and WebP read and written, and GIF read, with the Remade With Rust codecs; other formats through image"
+description = "Freehold Material raster pictures: PNG, JPEG and WebP read and written, and GIF read, with the Remade With Rust codecs; other formats through image"
 
 [lints]
 workspace = true
