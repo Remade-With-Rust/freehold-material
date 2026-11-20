@@ -312,7 +312,7 @@ fn reload_refreshes_assets_in_archived_dependencies() {
     };
     let root = std::env::temp_dir().join(format!("materialcraft-reload-archive-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
-    let path = root.join("linked.mcraft");
+    let path = root.join("linked.free-material");
     let mut source = Package::new("Source");
     source.graphs.push(Graph::new("Material"));
     source.resources.push(Resource::new("Mask", "mask.svg", ResourceBytes::new(SVG.to_vec())));
@@ -329,7 +329,7 @@ fn reload_refreshes_assets_in_archived_dependencies() {
     });
     package.graphs.push(graph);
     package.dependencies.insert("/source/material.sbs".into(), std::sync::Arc::new(source));
-    let mut files = ProjectFiles::build(&package, "linked.mcraft", true).unwrap();
+    let mut files = ProjectFiles::build(&package, "linked.free-material", true).unwrap();
     std::fs::write(&path, files.zip().unwrap()).unwrap();
     let mut session = Session::new(Package::new("Empty"));
     file_cmds::open_file(&mut session, path.to_str().unwrap()).unwrap();

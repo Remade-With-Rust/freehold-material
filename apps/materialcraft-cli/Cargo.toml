@@ -1,16 +1,17 @@
 [package]
 name = "materialcraft-cli"
-description = "Headless MaterialCraft: info, run, batch, cook, export, render, MCP server, JSON-lines server"
+description = "Headless Freehold Material: info, run, batch, cook, export, render, MCP server, JSON-lines server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 build = "build.rs"
+autobins = false
 
 [lints]
 workspace = true
 
 [dependencies]
-rusty_alloc-api = { workspace = true }
+rusty_alloc-api = { workspace = true, features = ["secure"] }
 materialcraft-automation = { workspace = true }
 materialcraft-engine = { workspace = true }
 serde_json = { workspace = true }
@@ -18,3 +19,7 @@ tokio = { workspace = true }
 
 [build-dependencies]
 winresource = "0.1"
+
+[[bin]]
+name = "freehold-material-cli"
+path = "src/main.rs"

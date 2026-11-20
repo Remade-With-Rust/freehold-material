@@ -72,6 +72,10 @@ pub(crate) fn load(package: &mut Package) -> Vec<String> {
             return Err("external file is unavailable in the browser".into());
             #[cfg(not(target_arch = "wasm32"))]
             {
+                // Freehold: nothing off this computer is read; such a reference shows as a missing file.
+                if !crate::freehold_paths::local(&path) {
+                    return Err(std::io::Error::from(std::io::ErrorKind::NotFound).to_string());
+                }
                 let bytes = std::fs::read(&path).map_err(|error| error.to_string())?;
                 let read = materialcraft_formats::sbs::read_sbs(&bytes, &path, &crate::file_cmds::linked_files(&path)).map_err(|error| error.to_string())?;
                 warnings.extend(read.warnings);

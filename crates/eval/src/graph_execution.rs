@@ -9,6 +9,10 @@ use std::{
 
 pub fn cook(package: &Package, graph_index: usize, options: &Options, cache: &Mutex<Cache>) -> Cooked {
     let started_ms = now_ms();
+    // Freehold: the outermost cook on this thread starts the budget; graph instances cook within it, and
+    // what an instance counted inside is forgotten once it hands back its outputs.
+    let _freehold_budget = materialcraft_nodes::freehold_budget::enter(None);
+    let freehold_mark = materialcraft_nodes::freehold_budget::used();
     let mut cooked = Cooked::default();
     let Some(graph) = package.graphs.get(graph_index) else { return cooked };
 
@@ -51,6 +55,9 @@ pub fn cook(package: &Package, graph_index: usize, options: &Options, cache: &Mu
 
         let result = cook_node(package, graph_index, &prepared, node, &cooked, &variables, options, cache);
         cooked.nodes.insert(id, result);
+    }
+    if options.depth > 0 {
+        materialcraft_nodes::freehold_budget::release_to(freehold_mark);
     }
     cooked.ms = (now_ms() - started_ms) as f32;
     cooked

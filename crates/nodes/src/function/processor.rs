@@ -26,10 +26,17 @@ pub(crate) fn pixel_processor(context: &CookContext) -> CookResult {
     let kind = if gray { Kind::Gray } else { Kind::Color };
 
     let (width, height) = materialcraft_image::clamp_size(context.w, context.h);
+    // Freehold: the cook's budget (time and the app's cancel), checked every 64 pixels on every thread.
+    let budget = crate::freehold_budget::current();
     let channels = kind.channels();
     let mut data = vec![0.0; width as usize * height as usize * channels];
     data.par_chunks_mut(width as usize * channels).enumerate().try_for_each_init(EvaluationState::default, |state, (y, row)| -> Result<(), String> {
         for (x, target) in row.chunks_exact_mut(channels).enumerate() {
+            if x % 64 == 0
+                && let Some(budget) = &budget
+            {
+                budget.check()?;
+            }
             let evaluation = EvaluationContext {
                 scope: super::FunctionScope::PixelProcessor,
                 position: [(x as f32 + 0.5) / width as f32, (y as f32 + 0.5) / height as f32],

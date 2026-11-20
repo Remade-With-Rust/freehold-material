@@ -89,3 +89,12 @@ pub type Result<T> = std::result::Result<T, CoreError>;
 
 #[cfg(test)]
 mod value_tests;
+
+
+/// Freehold: whether this build still reads the old app's `name` (`extension:mcraft`,
+/// `sbs:materialcraft.preview`, `sbs:materialcraftInterface`). Always true in a release build. In a debug
+/// build `FH_PROOF_OFF=<name>` turns that one read off, so the tests that cover it can be shown to fail
+/// without it (the read-old proofs).
+pub fn reads_old(name: &str) -> bool {
+    if cfg!(debug_assertions) { std::env::var("FH_PROOF_OFF").map_or(true, |off| off != name) } else { true }
+}

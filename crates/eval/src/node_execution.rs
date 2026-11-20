@@ -97,7 +97,10 @@ pub(crate) fn cook_node(
         base,
         base_values: base_values.clone(),
         parameters: BTreeMap::new(),
-        outputs: Arc::new(vec![NodeOutput::Image(error_image(w, h)); output_ports.len().max(1)]),
+        outputs: Arc::new(vec![
+            NodeOutput::Image(if message.contains(materialcraft_nodes::freehold_budget::EXCEEDED) { error_image(1, 1) } else { error_image(w, h) });
+            output_ports.len().max(1)
+        ]),
         error: Some(message),
         ms: 0.0,
         key,
@@ -181,10 +184,13 @@ pub(crate) fn cook_node(
 
         Err(format!("unsupported node `{name}`"))
     } else if node.def == "graph_instance" {
-        cook_instance(package, graph_index, node, input_ports, output_ports, &incoming, &parameters, (w, h), base, options, cache)
+        materialcraft_nodes::freehold_budget::before_node(w, h)
+            .and_then(|()| cook_instance(package, graph_index, node, input_ports, output_ports, &incoming, &parameters, (w, h), base, options, cache))
     } else if let Some(definition) = definition {
         let context = CookContext { w, h, seed, tile, inputs: &inputs, params: &parameters, resource: options.resource, vars: variables };
-        (definition.cook)(&context).map(|images| images.into_iter().map(NodeOutput::Image).collect())
+        materialcraft_nodes::freehold_budget::before_node(w, h)
+            .and_then(|()| (definition.cook)(&context))
+            .map(|images| images.into_iter().map(NodeOutput::Image).collect())
     } else {
         Err(format!("unknown node `{}`", node.def))
     };
@@ -194,6 +200,7 @@ pub(crate) fn cook_node(
     match result {
         Ok(outputs) if outputs.len() == output_ports.len().max(1) || output_ports.is_empty() => {
             let outputs = Arc::new(outputs);
+            materialcraft_nodes::freehold_budget::spent(outputs.iter().map(NodeOutput::memory_bytes).sum::<usize>() as u64);
             lock(cache).put(key, outputs.clone());
             NodeResult { base, base_values, parameters, outputs, error: None, ms: (now_ms() - started_ms) as f32, key, cached: false }
         }

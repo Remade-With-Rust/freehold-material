@@ -97,7 +97,7 @@ impl Headless {
                 Ok(json!({ "width": r.width, "height": r.height, "png": base64::engine::general_purpose::STANDARD.encode(r.png) }))
             }
             m if m.starts_with("ui.") || m == "viewport.screenshot" => {
-                Err(bad(format!("`{m}` needs the running app (materialcraft --control <port>); headless renders use `render`")))
+                Err(bad(format!("`{m}` needs the running app (freehold-material --control <port>); headless renders use `render`")))
             }
             other => Err(bad(format!("unknown method `{other}` (see `methods`)"))),
         }
@@ -216,7 +216,7 @@ pub fn serve_listener(listener: TcpListener, h: Arc<Mutex<Headless>>, token: Str
             let _permit = permit;
             let _ = serve_connection(&h, stream, &token);
         }) {
-            eprintln!("materialcraft: could not start an RPC connection: {e}");
+            eprintln!("freehold-material: could not start an RPC connection: {e}");
         }
     }
     Ok(())

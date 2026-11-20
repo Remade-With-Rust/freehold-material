@@ -1,6 +1,6 @@
 [package]
 name = "xtask"
-description = "MaterialCraft workspace tooling: `cargo xtask <command>` (layers, wasm, ci, version, ico, icns)"
+description = "Freehold Material workspace tooling: `cargo xtask <command>` (layers, wasm, ci, version, ico, icns)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

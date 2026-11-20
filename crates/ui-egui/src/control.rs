@@ -253,6 +253,9 @@ fn handle_inner(app: &mut MaterialCraftApp, ctx: &egui::Context, method: &str, p
         }
         "command.run" => {
             let Some(id) = p.get("id").and_then(Value::as_str) else { return err("`id` is required") };
+            if id == "file.locatePackage" {
+                return err("an agent can't point a document at a file on this computer");
+            }
             let params = p.get("params").cloned().unwrap_or(Value::Null);
             match crate::cook::guard("command request", || {
                 Ok(materialcraft_engine::commands::execute_request(&mut app.session, id, &params).map_err(|error| error.to_string()))

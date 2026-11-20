@@ -14,38 +14,38 @@ use materialcraft_automation::{AuthorizedWorkspace, BridgeClient, Filesystem, He
 use serde_json::{Value, json};
 
 const USAGE: &str = "\
-materialcraft-cli: headless MaterialCraft
+freehold-material-cli: headless Freehold Material
 
 USAGE:
-  materialcraft-cli --version
-  materialcraft-cli info <package.sbs | sample>
+  freehold-material-cli --version
+  freehold-material-cli info <package.sbs | sample>
       Graphs, nodes, outputs and cook results, as JSON.
-  materialcraft-cli commands [--filter <text>]
+  freehold-material-cli commands [--filter <text>]
       List the engine commands (id, label, params).
-  materialcraft-cli nodes [--filter <text>] [--category <text>]
+  freehold-material-cli nodes [--filter <text>] [--category <text>]
       List the node library (ids, ports, parameters).
-  materialcraft-cli run <input> <command-id> [params-json] [-o <out.sbs>]
+  freehold-material-cli run <input> <command-id> [params-json] [-o <out.sbs>]
       Run one command and print its JSON result; -o saves the package.
-  materialcraft-cli batch <script.json>
+  freehold-material-cli batch <script.json>
       Run [{\"id\", \"params\"}, ...] or {\"open\": <input>, \"steps\": [...], \"save\": <out.sbs>}.
-  materialcraft-cli new <template> <out.sbs> [--size <px>] [--name <name>]
+  freehold-material-cli new <template> <out.sbs> [--size <px>] [--name <name>]
       A new package with one graph from a template (empty, pbr, atomics).
-  materialcraft-cli cook <input> [--graph <index>] [--set <input>=<value>]... [--full]
+  freehold-material-cli cook <input> [--graph <index>] [--set <input>=<value>]... [--full]
       Cook a graph and print per-node timings and errors.
-  materialcraft-cli export <input> <dir> [--graph <index>] [--set <input>=<value>]... [--format <ext>]
+  freehold-material-cli export <input> <dir> [--graph <index>] [--set <input>=<value>]... [--format <ext>]
                    [--depth 8|16|32] [--size <px>] [--pattern <p>]
       Cook at full size and write every output (png, jpg, tga, tif, bmp, webp, exr, hdr).
-  materialcraft-cli render <input> <out.png> [--size <W>x<H>] [--view 3d|2d] [--scene <id>] [--node <id>]
+  freehold-material-cli render <input> <out.png> [--size <W>x<H>] [--view 3d|2d] [--scene <id>] [--node <id>]
                    [--yaw <deg>] [--pitch <deg>] [--graph <index>] [--set <input>=<value>]... [--full]
                    [--tiling <n>] [--hq [--displacement <radii>]]
       Render the material on a 3D scene (rounded_cube, cube, sphere, cylinder, plane, torus,
       material_ball), or one node's output (--view 2d), to PNG. No GPU needed. The height output
       raises the surface; --hq is a beauty render with a finer mesh, ambient occlusion and a key light.
-  materialcraft-cli mcp [--bridge <port>] [--token <token>] [--read-root <dir>] [--write-root <dir>]
+  freehold-material-cli mcp [--bridge <port>] [--token <token>] [--read-root <dir>] [--write-root <dir>]
       MCP server on stdio: headless (file access only below the roots), or bridged to
-      `materialcraft --control <port>`. --automation-read-root / --automation-write-root are
+      `freehold-material --control <port>`. --automation-read-root / --automation-write-root are
       the same as --read-root / --write-root (mcp and serve).
-  materialcraft-cli serve [--port <port>] [--read-root <dir>] [--write-root <dir>]
+  freehold-material-cli serve [--port <port>] [--read-root <dir>] [--write-root <dir>]
       JSON lines ({\"id\",\"method\",\"params\"}) on stdio, or on 127.0.0.1:<port> with a token.
 
 <input> is an .sbs package or `sample` (the built-in atomic sample). Packages save as native SBS. --set gives a graph input a value
@@ -116,9 +116,9 @@ fn version() -> String {
     let short = sha.get(..7).unwrap_or(sha);
     let date = env!("MATERIALCRAFT_BUILD_DATE");
     if short.is_empty() {
-        format!("materialcraft-cli {}", materialcraft_engine::VERSION)
+        format!("freehold-material-cli {}", materialcraft_engine::VERSION)
     } else {
-        format!("materialcraft-cli {} ({short} {date})", materialcraft_engine::VERSION)
+        format!("freehold-material-cli {} ({short} {date})", materialcraft_engine::VERSION)
     }
 }
 
@@ -162,7 +162,7 @@ fn main() {
         Some(cmd) => match parse(cmd, raw.get(1..).unwrap_or(&[])).and_then(|a| run(cmd, &a)) {
             Ok(()) => 0,
             Err(e) => {
-                eprintln!("materialcraft-cli: {e}");
+                eprintln!("freehold-material-cli: {e}");
                 1
             }
         },
@@ -292,9 +292,9 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
                     let listener = rpc::bind_tcp(port).map_err(|e| e.to_string())?;
                     let addr = listener.local_addr().map_err(|e| e.to_string())?;
                     let (token, file) = server_token(addr.port()).map_err(|e| e.to_string())?;
-                    eprintln!("materialcraft-cli: serving JSON lines on {addr}");
+                    eprintln!("freehold-material-cli: serving JSON lines on {addr}");
                     if let Some(f) = &file {
-                        eprintln!("materialcraft-cli: token in {}", f.display());
+                        eprintln!("freehold-material-cli: token in {}", f.display());
                     }
                     rpc::serve_listener(listener, h, token).map_err(|e| e.to_string())?;
                 }

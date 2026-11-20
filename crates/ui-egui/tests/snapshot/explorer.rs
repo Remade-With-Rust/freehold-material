@@ -252,10 +252,10 @@ fn explorer_folder_properties_and_saved_package_names() {
     assert!(harness.query(tree("Folder attributes.sbs")).is_some());
 
     save(&mut harness, &directory, "explorer-folder-properties");
-    harness.state_mut().run("file.saveAs", json!({"path": directory.join("Folder attributes.mcraft")})).unwrap();
+    harness.state_mut().run("file.saveAs", json!({"path": directory.join("Folder attributes.free-material")})).unwrap();
     settle(&mut harness, 4);
 
-    assert!(harness.query(tree("Folder attributes.mcraft")).is_some());
+    assert!(harness.query(tree("Folder attributes.free-material")).is_some());
 
     let position = harness.get(tree("Resources")).rect().center();
     super::click_canvas(&mut harness, position);

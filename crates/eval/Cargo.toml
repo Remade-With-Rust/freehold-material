@@ -1,6 +1,6 @@
 [package]
 name = "materialcraft-eval"
-description = "MaterialCraft graph cooking: dependency order, sizes, a content-addressed output cache, sub-graphs"
+description = "Freehold Material graph cooking: dependency order, sizes, a content-addressed output cache, sub-graphs"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
