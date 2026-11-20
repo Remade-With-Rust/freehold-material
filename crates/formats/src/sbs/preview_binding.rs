@@ -1,6 +1,6 @@
+use super::dom::Node as XmlNode;
 use super::xml::{child_value, xml_escape};
 use materialcraft_core::Graph;
-use roxmltree::Node as XmlNode;
 use std::fmt::Write as _;
 
 const IMAGE_PREFIX: &str = "materialcraft.previewImage.";

@@ -1,9 +1,9 @@
+use super::dom::Node as XmlNode;
 use super::sbs_value::{constant_xml, sbs_constant, sbs_constant_element, to_natural_value};
 use super::sbs_writer::SbsWriter;
 use super::xml::{child_element, child_value, children_named, parse_floats, xml_escape};
 use materialcraft_core::{FunctionGraph, FunctionNode, Value};
 use materialcraft_nodes::function;
-use roxmltree::Node as XmlNode;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
@@ -136,12 +136,12 @@ pub(super) fn write(graph: &FunctionGraph, writer: &mut SbsWriter) -> Result<Str
         output.push_str("</connections>");
         if node.missing.is_some() && !node.missing_data.is_empty() {
             // Only a bounded data element may be emitted; command input must not inject package XML
-            let options = roxmltree::ParsingOptions { allow_dtd: false, nodes_limit: 100_000 };
+            let options = super::dom::ParsingOptions { allow_dtd: false, nodes_limit: 100_000 };
             if node.missing_data.len() > (1 << 20) {
                 return Err("invalid preserved function data".into());
             }
 
-            let document = roxmltree::Document::parse_with_options(&node.missing_data, options).map_err(|_| "invalid preserved function data")?;
+            let document = super::dom::Document::parse_with_options(&node.missing_data, options).map_err(|_| "invalid preserved function data")?;
             let root = document.root_element();
             if !root.has_tag_name("funcDatas") {
                 return Err("invalid preserved function data".into());

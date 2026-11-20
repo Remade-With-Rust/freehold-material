@@ -17,17 +17,20 @@ gltf = { workspace = true }
 tobj = { workspace = true }
 image = { workspace = true }
 materialcraft-picture = { workspace = true }
+rusty_dds = { workspace = true }
 dds = { workspace = true }
 bytemuck = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 zip = { workspace = true }
-roxmltree = { workspace = true }
+rusty_xml = { workspace = true }
 flate2 = { workspace = true }
 base64 = { workspace = true }
 resvg = { workspace = true }
 
 [dev-dependencies]
-# image's own PNG, GIF and WebP codecs, to make test fixtures.
-image = { workspace = true, features = ["png", "webp", "gif"] }
+# roxmltree reads saved packages in the tests, independently of the reader under test.
+roxmltree = { workspace = true }
+# image's own PNG, GIF, WebP, TGA and TIFF codecs, to make test fixtures.
+image = { workspace = true, features = ["png", "webp", "gif", "tga", "tiff"] }

@@ -1,3 +1,4 @@
+use super::dom::Node as XmlNode;
 use super::xml::{child_element, child_value, children_named};
 use super::{
     function_graph,
@@ -6,7 +7,6 @@ use super::{
     warnings::Warnings,
 };
 use materialcraft_core::{BaseParameter, BaseParameters, ParameterInheritance};
-use roxmltree::Node as XmlNode;
 use std::fmt::Write as _;
 
 pub(super) fn read_base_params(params: Option<XmlNode>, warnings: &mut Warnings) -> BaseParameters {

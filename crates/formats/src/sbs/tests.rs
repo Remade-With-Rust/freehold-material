@@ -82,7 +82,7 @@ fn saving_refreshes_the_writer_version_without_changing_the_schema_version() {
     let reopened = read_sbs(old, "older.sbs", &no_linked_files).unwrap();
     for package in [Package::new("New file"), reopened.pkg] {
         let text = String::from_utf8(write_sbs(&package).unwrap()).unwrap();
-        let document = roxmltree::Document::parse(&text).unwrap();
+        let document = super::dom::Document::parse(&text).unwrap();
         let root = document.root_element();
         assert_eq!(super::xml::child_value(root, "updaterVersion"), Some(env!("CARGO_PKG_VERSION")));
         assert_eq!(super::xml::child_value(root, "formatVersion"), Some(super::constant::FORMAT_VERSION));

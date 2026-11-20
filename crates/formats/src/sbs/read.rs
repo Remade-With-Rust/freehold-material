@@ -1,3 +1,4 @@
+use super::dom::Node as XmlNode;
 use super::{
     constant::{MAX_GRAPHS, MAX_XML_NODES, SNIFF_BYTES},
     placeholder::report_placeholders,
@@ -8,14 +9,13 @@ use super::{
 };
 use crate::{FormatError, Result};
 use materialcraft_core::Package;
-use roxmltree::Node as XmlNode;
 use std::collections::HashMap;
 
 pub fn read_sbs(bytes: &[u8], name: &str, linked: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<SbsRead> {
     let text = std::str::from_utf8(bytes).map_err(|e| FormatError::BadPackage(format!("the SBS file is not UTF-8 text: {e}")))?;
     let text = text.trim_start_matches('\u{feff}');
-    let options = roxmltree::ParsingOptions { allow_dtd: false, nodes_limit: MAX_XML_NODES };
-    let doc = roxmltree::Document::parse_with_options(text, options).map_err(|e| FormatError::BadPackage(format!("the SBS file is not valid XML: {e}")))?;
+    let options = super::dom::ParsingOptions { allow_dtd: false, nodes_limit: MAX_XML_NODES };
+    let doc = super::dom::Document::parse_with_options(text, options).map_err(|e| FormatError::BadPackage(format!("the SBS file is not valid XML: {e}")))?;
     let root = doc.root_element();
     if root.tag_name().name() != "package" {
         return Err(FormatError::BadPackage("not an SBS package (the root element is not <package>)".into()));

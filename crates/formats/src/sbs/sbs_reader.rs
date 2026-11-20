@@ -3,6 +3,7 @@ use super::component_usage;
 use super::connection::connect_all;
 use super::constant::MAX_NODES;
 use super::constant::{NODE_HALF_SIZE, SELF_DEPENDENCY};
+use super::dom::Node as XmlNode;
 use super::embedded::decode_embedded;
 use super::filter_map::{BASE_PARAMS, FilterMap, HANDLED_PARAMS, filter_by_sbs_name};
 use super::function_graph;
@@ -17,7 +18,6 @@ use materialcraft_core::{
     ComponentUsage, Connection, ExposedParameter, Graph, MAX_SIZE_LOG2, MIN_SIZE_LOG2, MISSING_NODE, Node, NodeId, Package, Resource, ResourceBytes, Value,
 };
 use materialcraft_nodes::find;
-use roxmltree::Node as XmlNode;
 use std::collections::HashMap;
 
 pub(super) struct SbsReader<'text, 'warnings> {

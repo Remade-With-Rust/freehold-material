@@ -70,21 +70,33 @@ glam = { version = "0.30", features = ["serde", "bytemuck"] }
 bytemuck = { version = "1", features = ["derive"] }
 rayon = "1"
 log = "0.4"
-# PNG, JPEG and WebP are read and written, and GIF read, by the Remade With Rust codecs below,
-# through materialcraft-picture; `image` keeps TGA, TIFF, BMP, PNM, HDR and EXR (no house codec
-# yet) and the pixel container, and its JPEG decoder (zune-jpeg) only for JPEGs with damaged data,
-# which rusty_jpeg refuses and zune-jpeg still shows. (Its PNG codec is still compiled in: gltf's
-# `import` feature turns PNG and JPEG on; our code never calls them.) Tests turn `png`, `gif` and
-# `webp` back on as dev-dependencies, to make fixtures and to compare against.
-image = { version = "0.25", default-features = false, features = ["jpeg", "tga", "tiff", "exr", "hdr", "bmp", "pnm"] }
+# PNG, JPEG and WebP are read and written, GIF read, BMP, TGA, HDR and PNM read (BMP, TGA and HDR
+# also written) and TIFF read by the Remade With Rust codecs below, through materialcraft-picture;
+# `image` keeps EXR (no house codec yet) and the pixel container, its JPEG decoder (zune-jpeg) only
+# for JPEGs rusty_jpeg refuses, and (materialcraft-picture turns `tiff` on) its TIFF decoder only
+# for TIFFs rusty_tiff refuses. (Its PNG codec is still compiled in: gltf's `import` feature
+# turns PNG and JPEG on; our code never calls them. eframe, egui-winit, arboard and craft-update
+# turn PNG and BMP on for window icons and the clipboard.) Tests turn `png`, `gif`, `webp`, `tga`,
+# `bmp`, `tiff`, `hdr` and `pnm` back on as dev-dependencies, to make fixtures and to compare
+# against.
+image = { version = "0.25", default-features = false, features = ["jpeg", "exr"] }
 # Remade With Rust picture codecs (pure Rust, MIT OR Apache-2.0): rusty_png has image-png's API,
 # rusty_webp image-webp's, rusty_gif gif's (decoding only here). rusty_jpeg is jpeg-decoder +
 # jpeg-encoder in one crate, (MIT OR Apache-2.0) AND IJG: NOTICE carries the IJG acknowledgement.
-# 0.4.7: decode at parity with zune-jpeg (Remade-With-Rust/remade_ffmpeg_rs#48).
+# 0.4.8: rusty_tiff's JPEG-in-TIFF needs it (0.4.7 was decode at parity with zune-jpeg,
+# Remade-With-Rust/remade_ffmpeg_rs#48).
 rusty_png = "0.3.2"
 rusty_webp = "0.1.3"
 rusty_gif = { version = "0.1.2", default-features = false, features = ["std", "raii_no_panic"] }
-rusty_jpeg = "0.4.7"
+rusty_jpeg = "0.4.8"
+# rusty_image (Apache-2.0): BMP, TGA, Radiance HDR and PNM, pixel-exact against image 0.25's
+# decoders (Remade-With-Rust/remade_ffmpeg_rs#135). rusty_tiff (Apache-2.0): TIFF and BigTIFF,
+# JPEG-in-TIFF through rusty_jpeg (remade_ffmpeg_rs#133).
+rusty_image = "0.1.0"
+rusty_tiff = "0.1.0"
+# rusty_dds (MIT) decodes DDS; dds 0.2 stays only for the formats rusty_dds refuses (ASTC, YUV,
+# R1 and the other legacy layouts listed in formats/src/dds_image.rs).
+rusty_dds = { version = "0.10.0", default-features = false, features = ["decode"] }
 dds = { version = "0.2", default-features = false }
 half = "2"
 eframe = { version = "0.37", default-features = false }
@@ -100,6 +112,9 @@ rmcp = { version = "3.5", default-features = false, features = ["server", "macro
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std", "sync", "net", "io-util", "time"] }
 schemars = "1"
 base64 = "0.22"
+# rusty_xml (Remade With Rust, MIT OR Apache-2.0) parses SBS packages; roxmltree stays for the
+# tests, which read saved packages with an independent parser.
+rusty_xml = "0.10.2"
 roxmltree = "0.20"
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 cap-std = "4"

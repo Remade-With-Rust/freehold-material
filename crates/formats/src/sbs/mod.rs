@@ -3,6 +3,7 @@ mod canvas;
 mod component_usage;
 mod connection;
 mod constant;
+mod dom;
 mod embedded;
 mod filter_map;
 mod function_graph;

@@ -1,4 +1,4 @@
-use roxmltree::Node as XmlNode;
+use super::dom::Node as XmlNode;
 
 pub(super) fn parse_floats(text: &str) -> Vec<f32> {
     text.split_whitespace().take(16).map(|t| t.parse::<f32>().ok().filter(|v| v.is_finite()).unwrap_or(0.0)).collect()
@@ -40,6 +40,6 @@ pub(super) fn xml_escape(text: &str) -> String {
     out
 }
 pub(super) fn is_parameters_element(xml: &str) -> bool {
-    let options = roxmltree::ParsingOptions { allow_dtd: false, nodes_limit: 1_000_000 };
-    xml.len() < (16 << 20) && roxmltree::Document::parse_with_options(xml, options).is_ok_and(|d| d.root_element().tag_name().name() == "parameters")
+    let options = super::dom::ParsingOptions { allow_dtd: false, nodes_limit: 1_000_000 };
+    xml.len() < (16 << 20) && super::dom::Document::parse_with_options(xml, options).is_ok_and(|d| d.root_element().tag_name().name() == "parameters")
 }

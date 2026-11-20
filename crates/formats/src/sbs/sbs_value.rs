@@ -1,7 +1,7 @@
+use super::dom::Node as XmlNode;
 use super::type_code;
 use super::xml::{format_float, parse_floats, parse_ints, xml_escape};
 use materialcraft_core::{Value, linear_to_srgb, srgb_to_linear};
-use roxmltree::Node as XmlNode;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum SbsValue {

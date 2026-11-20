@@ -1,6 +1,6 @@
+use super::dom::Node;
 use super::xml::{child_value, xml_escape};
 use materialcraft_core::{Attributes, Graph};
-use roxmltree::Node;
 use std::fmt::Write;
 
 pub(super) fn read(element: Node<'_, '_>) -> Attributes {

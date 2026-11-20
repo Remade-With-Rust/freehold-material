@@ -1,15 +1,20 @@
 //! Raster pictures read and written with the Remade With Rust codecs: PNG with `rusty_png`, JPEG
-//! with `rusty_jpeg`, WebP with `rusty_webp` and GIF (read only) with `rusty_gif`. Every size
-//! read, decode and PNG, JPEG or WebP write in MaterialCraft's own code comes through here.
+//! with `rusty_jpeg`, WebP with `rusty_webp`, GIF (read only) with `rusty_gif`, BMP, TGA, Radiance
+//! HDR and PNM with `rusty_image` (BMP, TGA and HDR also written), and TIFF (read) with
+//! `rusty_tiff`. Every size read, decode and PNG, JPEG, WebP, BMP, TGA or HDR write in
+//! MaterialCraft's own code comes through here.
 //!
-//! `image` stays as the pixel container (`DynamicImage`, `ImageBuffer`) and for the formats no
-//! house codec covers yet (TGA, TIFF, BMP, PNM, HDR, EXR). Decoding returns what `image` 0.25's
-//! own decoders returned (the same `DynamicImage` variant: 16-bit PNGs stay 16-bit, a WebP without
-//! alpha is RGB, a GIF is its first frame on the full canvas, a JPEG is grey or RGB), honours the
-//! same `image::Limits` and
-//! reports failures as the same kind of `image::ImageError`, so everything downstream is
-//! unchanged. PNG is written with the settings `image` used (fast deflate, adaptive filter), JPEG
-//! at 4:4:4 as `image`'s encoder wrote it, WebP lossless.
+//! `image` stays as the pixel container (`DynamicImage`, `ImageBuffer`) and for OpenEXR, which no
+//! house codec covers yet. Decoding returns what `image` 0.25's own decoders returned (the same
+//! `DynamicImage` variant: 16-bit PNGs stay 16-bit, a WebP without alpha is RGB, a GIF is its first
+//! frame on the full canvas, a JPEG is grey or RGB, a 32-bit `BI_RGB` BMP is RGB, an HDR is
+//! `Rgb32F`, a TIFF is its first page), honours the same `image::Limits` and reports failures as
+//! the same kind of `image::ImageError`, so everything downstream is unchanged. TIFFs image
+//! refused that rusty_tiff reads (palette, 16-bit float, planar CMYK, JPEG-compressed YCbCr) now
+//! open; see `tiff.rs`. A TIFF rusty_tiff refuses goes to image's own TIFF decoder for now (two kinds
+//! of damaged file it opened; see `tiff.rs`). PNG is written with the settings `image` used (fast deflate, adaptive
+//! filter), JPEG at 4:4:4 as `image`'s encoder wrote it, WebP lossless, TGA run-length encoded,
+//! and BMP, TGA and HDR from the colour types `image`'s encoders took.
 //!
 //! JPEG pixels differ from `image`'s (zune-jpeg) by a few levels: the two decoders round the IDCT
 //! and the chroma upsampling differently. Any JPEG rusty_jpeg refuses (a header it doesn't read,
@@ -30,6 +35,9 @@ use std::io::Cursor;
 use image::error::{
     DecodingError, EncodingError, ImageFormatHint, LimitError, LimitErrorKind, ParameterError, ParameterErrorKind, UnsupportedError, UnsupportedErrorKind,
 };
+mod small;
+mod tiff;
+
 use image::{
     ColorType, DynamicImage, EncodableLayout, ExtendedColorType, ImageBuffer, ImageError, ImageFormat, ImageResult, Limits, Luma, LumaA, Pixel,
     PixelWithColorType, Rgb, Rgba,
@@ -91,7 +99,11 @@ pub fn dimensions_as(data: &[u8], format: ImageFormat) -> ImageResult<(u32, u32)
             Ok(i) => Ok((u32::from(i.width), u32::from(i.height))),
             Err(_) => image::ImageReader::with_format(Cursor::new(data), ImageFormat::Jpeg).into_dimensions(),
         },
-        f => image::ImageReader::with_format(Cursor::new(data), f).into_dimensions(),
+        ImageFormat::Tiff => tiff::size(data),
+        f => match small::format(f) {
+            Some(rf) => small::dimensions(data, f, rf),
+            None => image::ImageReader::with_format(Cursor::new(data), f).into_dimensions(),
+        },
     }
 }
 
@@ -109,7 +121,8 @@ pub enum Refusal<E> {
 /// Decodes `data` as a picture of `format` within `limits`, reading its header once: `check` sees
 /// the header's width and height before any pixel is decoded or allocated, and refuses by
 /// returning an error. The replacement for asking for the dimensions, then decoding (two reads of
-/// the same header). PNG, JPEG, WebP and GIF are read once by the house codecs; other formats go
+/// the same header). PNG, JPEG, WebP, GIF and TIFF are read once by the house codecs; BMP, TGA,
+/// HDR and PNM have their size read from the header, then are decoded by rusty_image; OpenEXR goes
 /// to `image` (its size read, then its decode, exactly as before), and so does a JPEG whose header
 /// rusty_jpeg refuses.
 pub fn decode_checked<E>(data: &[u8], format: ImageFormat, limits: &Limits, check: impl FnOnce(u32, u32) -> Result<(), E>) -> Result<DynamicImage, Refusal<E>> {
@@ -131,11 +144,15 @@ pub fn decode_checked<E>(data: &[u8], format: ImageFormat, limits: &Limits, chec
             gif_pixels(dec, limits).map_err(Refusal::Decode)
         }
         ImageFormat::Jpeg => jpeg_checked(data, limits, check, &mut true),
-        f => {
-            let (width, height) = image::ImageReader::with_format(Cursor::new(data), f).into_dimensions().map_err(Refusal::Header)?;
-            check(width, height).map_err(Refusal::Check)?;
-            decode_as(data, f, limits).map_err(Refusal::Decode)
-        }
+        ImageFormat::Tiff => tiff::decode_checked(data, limits, check),
+        f => match small::format(f) {
+            Some(rf) => small::decode_checked(data, f, rf, limits, check),
+            None => {
+                let (width, height) = image::ImageReader::with_format(Cursor::new(data), f).into_dimensions().map_err(Refusal::Header)?;
+                check(width, height).map_err(Refusal::Check)?;
+                decode_as(data, f, limits).map_err(Refusal::Decode)
+            }
+        },
     }
 }
 
@@ -179,11 +196,19 @@ pub fn decode_as(data: &[u8], format: ImageFormat, limits: &Limits) -> ImageResu
         ImageFormat::WebP => decode_webp(data, limits),
         ImageFormat::Gif => decode_gif(data, limits),
         ImageFormat::Jpeg => decode_jpeg(data, limits),
-        f => {
-            let mut reader = image::ImageReader::with_format(Cursor::new(data), f);
-            reader.limits(limits.clone());
-            reader.decode()
-        }
+        ImageFormat::Tiff => tiff::decode(data, limits),
+        f => match small::format(f) {
+            Some(rf) => match small::decode_checked(data, f, rf, limits, |_, _| Ok::<(), std::convert::Infallible>(())) {
+                Ok(img) => Ok(img),
+                Err(Refusal::Header(e) | Refusal::Decode(e)) => Err(e),
+                Err(Refusal::Check(never)) => match never {},
+            },
+            None => {
+                let mut reader = image::ImageReader::with_format(Cursor::new(data), f);
+                reader.limits(limits.clone());
+                reader.decode()
+            }
+        },
     }
 }
 
@@ -301,6 +326,18 @@ fn zune_jpeg(data: &[u8], limits: &Limits) -> ImageResult<DynamicImage> {
     let mut reader = image::ImageReader::with_format(Cursor::new(data), ImageFormat::Jpeg);
     reader.limits(limits.clone());
     reader.decode()
+}
+
+/// Whether [`decode`] reads `data` with rusty_tiff (true) or falls back to image's TIFF decoder
+/// (false), with MaterialCraft's import limits; for tests and the comparison tool. `None` when it
+/// isn't a TIFF.
+pub fn tiff_reads_with_rusty_tiff(data: &[u8]) -> Option<bool> {
+    if format(data) != Some(ImageFormat::Tiff) {
+        return None;
+    }
+    let mut rusty = true;
+    let _ = tiff::decode_checked_with(data, &Limits::default(), |_, _| Ok::<(), ()>(()), &mut rusty);
+    Some(rusty)
 }
 
 /// Whether [`decode`] reads `data` with rusty_jpeg (true) or falls back to zune-jpeg (false), with
@@ -538,7 +575,7 @@ pub fn webp_bytes(width: u32, height: u32, color: ExtendedColorType, pixels: &[u
 
 /// `img` encoded as `format`, converted first as `DynamicImage::write_to` converted it for that
 /// format's encoder: the replacement for `write_to(.., format)`. PNG, JPEG and WebP are written
-/// here; other formats by `image`.
+/// here, BMP, TGA and HDR by rusty_image; other formats (OpenEXR) by `image`.
 pub fn encode(img: &DynamicImage, format: ImageFormat) -> ImageResult<Vec<u8>> {
     match format {
         ImageFormat::Png => img.to_png(),
@@ -556,11 +593,14 @@ pub fn encode(img: &DynamicImage, format: ImageFormat) -> ImageResult<Vec<u8>> {
             };
             jpeg_bytes(img.width(), img.height(), img.color().into(), img.as_bytes(), 75, None)
         }
-        f => {
-            let mut out = Vec::new();
-            img.write_to(&mut Cursor::new(&mut out), f)?;
-            Ok(out)
-        }
+        f => match small::format(f) {
+            Some(rf @ (rusty_image::Format::Bmp | rusty_image::Format::Tga | rusty_image::Format::Hdr)) => small::encode(img, f, rf),
+            _ => {
+                let mut out = Vec::new();
+                img.write_to(&mut Cursor::new(&mut out), f)?;
+                Ok(out)
+            }
+        },
     }
 }
 

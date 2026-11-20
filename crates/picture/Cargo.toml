@@ -3,19 +3,22 @@ name = "materialcraft-picture"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "MaterialCraft raster pictures: PNG, JPEG and WebP read and written, and GIF read, with the Remade With Rust codecs; other formats through image"
+description = "MaterialCraft raster pictures: PNG, JPEG, WebP, BMP, TGA and HDR read and written, and GIF, PNM and TIFF read, with the Remade With Rust codecs; OpenEXR through image"
 
 [lints]
 workspace = true
 
 [dependencies]
-image = { workspace = true }
+# image's own TIFF decoder: only for TIFFs rusty_tiff refuses (temporary, see src/tiff.rs).
+image = { workspace = true, features = ["tiff"] }
 rusty_png = { workspace = true }
 rusty_jpeg = { workspace = true }
 rusty_webp = { workspace = true }
 rusty_gif = { workspace = true }
+rusty_image = { workspace = true }
+rusty_tiff = { workspace = true }
 
 [dev-dependencies]
-# image's own PNG, WebP and GIF codecs (JPEG is on anyway, for the damaged-file fallback), as the
-# reference the tests compare against.
-image = { workspace = true, features = ["png", "webp", "gif"] }
+# image's own PNG, WebP, GIF, BMP, TGA, HDR, PNM and TIFF codecs (JPEG is on anyway, for the
+# damaged-file fallback), as the reference the tests compare against.
+image = { workspace = true, features = ["png", "webp", "gif", "bmp", "tga", "hdr", "pnm", "tiff"] }

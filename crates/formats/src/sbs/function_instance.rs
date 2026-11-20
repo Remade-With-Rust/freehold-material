@@ -1,10 +1,10 @@
+use super::dom::Node as XmlNode;
 use super::{
     constant::SELF_DEPENDENCY,
     sbs_writer::SbsWriter,
     xml::{child_element, child_value, children_named, xml_escape},
 };
 use materialcraft_core::{GraphInstance, GraphPort, Value};
-use roxmltree::Node as XmlNode;
 use std::fmt::Write;
 
 pub(super) fn read(element: XmlNode<'_, '_>, value: Option<&Value>, type_code: u32) -> Result<GraphInstance, String> {

@@ -1,5 +1,5 @@
+use super::dom::Node as XmlNode;
 use materialcraft_core::{ComponentUsage, Node, Value};
-use roxmltree::Node as XmlNode;
 use std::fmt::Write as _;
 
 use super::xml::{child_element, child_value};

@@ -1,6 +1,6 @@
+use super::dom::Node;
 use super::xml::{child_element, child_value, children_named, format_float, xml_escape};
 use materialcraft_core::{ExposedParameter, ParameterEditor, Value};
-use roxmltree::Node;
 use std::fmt::Write;
 
 pub(super) fn read(element: Node<'_, '_>, input: &mut ExposedParameter) {

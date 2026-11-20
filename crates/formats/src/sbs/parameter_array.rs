@@ -1,5 +1,5 @@
+use super::dom::Node as XmlNode;
 use materialcraft_core::{Curve, CurvePoint, Gradient, GradientKey, Node, Value};
-use roxmltree::Node as XmlNode;
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
