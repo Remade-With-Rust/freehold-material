@@ -93,7 +93,7 @@ rusty_jpeg = "0.4.12"
 # decoders (Remade-With-Rust/remade_ffmpeg_rs#135). rusty_tiff (Apache-2.0): TIFF and BigTIFF,
 # JPEG-in-TIFF through rusty_jpeg (remade_ffmpeg_rs#133).
 rusty_image = "0.1.3"
-rusty_tiff = "0.1.0"
+rusty_tiff = "0.1.8"
 # rusty_dds (MIT) decodes DDS; dds 0.2 stays only for the formats rusty_dds refuses (ASTC, YUV,
 # R1 and the other legacy layouts listed in formats/src/dds_image.rs).
 rusty_dds = { version = "0.11.4", default-features = false, features = ["decode"] }
