@@ -46,7 +46,7 @@ repository = "https://github.com/storytold/materialcraft"
 [workspace.dependencies]
 # Remade With Rust: pure-Rust allocator (a double free aborts instead of handing one block to
 # two owners). Each program declares it once, in apps/*/src/main.rs; libraries never do.
-rusty_alloc-api = "2.2.7"
+rusty_alloc-api = "2.6.0"
 resvg = { version = "0.47", default-features = false }
 # internal
 materialcraft-core = { path = "crates/core" }
