@@ -86,7 +86,7 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "exr"]
 # 0.4.8: rusty_tiff's JPEG-in-TIFF needs it (0.4.7 was decode at parity with zune-jpeg,
 # Remade-With-Rust/remade_ffmpeg_rs#48).
 rusty_png = "0.3.2"
-rusty_webp = "0.1.3"
+rusty_webp = "0.2.3"
 rusty_gif = { version = "0.1.3", default-features = false, features = ["std", "raii_no_panic"] }
 rusty_jpeg = "0.4.12"
 # rusty_image (Apache-2.0): BMP, TGA, Radiance HDR and PNM, pixel-exact against image 0.25's
