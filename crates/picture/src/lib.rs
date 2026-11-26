@@ -360,9 +360,31 @@ fn jpeg_error(e: rusty_jpeg::decode::Error) -> ImageError {
 
 /// A JPEG's header: (width, height, pixel format), without decoding the pixels.
 fn jpeg_info(data: &[u8]) -> ImageResult<rusty_jpeg::decode::ImageInfo> {
-    let mut dec = rusty_jpeg::decode::Decoder::new(data);
+    let mut dec = jpeg_decoder(data);
     dec.read_info().map_err(jpeg_error)?;
-    dec.info().ok_or_else(|| decoding(ImageFormat::Jpeg, "JPEG without a frame"))
+    jpeg_takes(&dec).ok_or_else(|| decoding(ImageFormat::Jpeg, "a JPEG layout zune-jpeg reads, as before"))
+}
+
+/// A decoder for `data` that refuses damaged or incomplete streams (rusty_jpeg 0.4.9 and later
+/// recover them by default), so every damaged JPEG still goes to zune-jpeg, as it did before.
+fn jpeg_decoder(data: &[u8]) -> rusty_jpeg::decode::Decoder<&[u8]> {
+    let mut dec = rusty_jpeg::decode::Decoder::new(data);
+    dec.set_strict(true);
+    dec
+}
+
+/// The header of a JPEG rusty_jpeg decodes here, once `read_info` has succeeded: the layouts
+/// rusty_jpeg 0.4.8 decoded, plus arithmetic coding at 8 bits (zune-jpeg refuses it). Samples wider
+/// than 8 bits stay where 0.4.8 left them: lossless grey is read here (Luma16, as before), and
+/// 12-bit DCT, wide lossless colour and two-component lossless go to zune-jpeg, as before.
+fn jpeg_takes(dec: &rusty_jpeg::decode::Decoder<&[u8]>) -> Option<rusty_jpeg::decode::ImageInfo> {
+    use rusty_jpeg::decode::CodingProcess;
+    let info = dec.info()?;
+    let frame = dec.frame_header()?;
+    if frame.precision > 8 && (frame.coding_process != CodingProcess::Lossless || frame.components != 1) {
+        return None;
+    }
+    Some(info)
 }
 
 /// A JPEG as `image` 0.25 returned it: grey stays grey, colour (YCbCr, RGB, CMYK, YCCK) is RGB.
@@ -380,9 +402,9 @@ fn decode_jpeg(data: &[u8], limits: &Limits) -> ImageResult<DynamicImage> {
 /// `image` (zune-jpeg), as it did before the swap, and `rusty` is set to false; only a picture over
 /// `limits` is refused here.
 fn jpeg_checked<E>(data: &[u8], limits: &Limits, check: impl FnOnce(u32, u32) -> Result<(), E>, rusty: &mut bool) -> Result<DynamicImage, Refusal<E>> {
-    use rusty_jpeg::decode::{Decoder, PixelFormat};
-    let mut dec = Decoder::new(data);
-    let info = match dec.read_info().ok().and_then(|()| dec.info()) {
+    use rusty_jpeg::decode::PixelFormat;
+    let mut dec = jpeg_decoder(data);
+    let info = match dec.read_info().ok().and_then(|()| jpeg_takes(&dec)) {
         Some(info) => info,
         None => {
             *rusty = false;
