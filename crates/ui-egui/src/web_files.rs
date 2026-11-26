@@ -158,7 +158,7 @@ pub fn dropped(app: &mut MaterialCraftApp, ctx: &egui::Context, file: &egui::Dro
     {
         let _ = ctx;
         let lower = name.to_ascii_lowercase();
-        if (lower.ends_with(".sbs") || lower.ends_with(".mcraft")) && file.path().is_file() {
+        if (lower.ends_with(".sbs") || lower.ends_with(".free-material")) && file.path().is_file() {
             // Open from the path so an SBS package finds the bitmaps kept next to it
             crate::windows::open_path(app, &file.path().display().to_string());
             return;

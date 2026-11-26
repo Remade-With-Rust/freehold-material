@@ -318,13 +318,13 @@ impl MaterialCraftApp {
 
         self.next_autosave = now + period;
         let dir = user_dir("autosave");
-        let path = dir.join(format!("{}.mcraft", materialcraft_engine::formats::safe_file_name(&self.session.pkg.name)));
+        let path = dir.join(format!("{}.free-material", materialcraft_engine::formats::safe_file_name(&self.session.pkg.name)));
         let pkg = self.session.pkg.clone();
         let spawned = std::thread::Builder::new().name("materialcraft-autosave".into()).spawn(move || {
             let result = std::fs::create_dir_all(&dir)
                 .map_err(|e| e.to_string())
                 .and_then(|_| {
-                    materialcraft_engine::formats::project::ProjectFiles::build(&pkg, "autosave.mcraft", true)
+                    materialcraft_engine::formats::project::ProjectFiles::build(&pkg, "autosave.free-material", true)
                         .and_then(|files| files.zip())
                         .map_err(|e| e.to_string())
                 })
@@ -406,6 +406,8 @@ impl MaterialCraftApp {
         }
         crate::unsaved::handle_close(self, ctx);
         control::poll(self, ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::freehold_locate::launch(self);
         web_files::poll(self);
         #[cfg(not(target_arch = "wasm32"))]
         crate::native_dialogs::poll(self);

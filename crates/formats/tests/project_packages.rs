@@ -34,10 +34,10 @@ fn zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
 #[test]
 fn archive_is_only_native_xml_and_original_resources() {
     let original = package();
-    let files = ProjectFiles::build(&original, "surface.mcraft", true).unwrap();
+    let files = ProjectFiles::build(&original, "surface.free-material", true).unwrap();
 
     assert_eq!(files.entry, "package.sbs");
-    assert_eq!(ProjectFiles::build(&original, "renamed.mcraft", true).unwrap().entry, "package.sbs");
+    assert_eq!(ProjectFiles::build(&original, "renamed.free-material", true).unwrap().entry, "package.sbs");
     assert_eq!(files.files.len(), 3);
 
     let xml = std::str::from_utf8(files.xml().unwrap()).unwrap();
@@ -55,14 +55,14 @@ fn archive_is_only_native_xml_and_original_resources() {
     assert_eq!(archive.len(), 4);
     assert!(archive.file_names().all(|name| name == "package.sbs" || name.starts_with("resources/")));
 
-    let read = project::read(&bytes, "moved.mcraft").unwrap();
+    let read = project::read(&bytes, "moved.free-material").unwrap();
 
     assert!(read.warnings.is_empty(), "{:?}", read.warnings);
 
     for resource in &original.resources {
         assert_eq!(read.pkg.resource(&resource.name).unwrap().bytes, resource.bytes);
     }
-    let second = ProjectFiles::build(&read.pkg, "surface.mcraft", true).unwrap();
+    let second = ProjectFiles::build(&read.pkg, "surface.free-material", true).unwrap();
 
     assert_eq!(files.files.keys().collect::<Vec<_>>(), second.files.keys().collect::<Vec<_>>(), "resource names stay stable across saves");
     assert_eq!(original.resources[0].source, "");
@@ -79,7 +79,7 @@ fn case_variant_resource_names_round_trip_in_both_project_layouts() {
 
     for archive in [false, true] {
         let files = ProjectFiles::build(&original, "case-variants.sbs", archive).unwrap();
-        let reopened = project::read(&files.zip().unwrap(), "case-variants.mcraft").unwrap();
+        let reopened = project::read(&files.zip().unwrap(), "case-variants.free-material").unwrap();
 
         assert!(reopened.warnings.is_empty(), "{:?}", reopened.warnings);
         assert_eq!(reopened.pkg.resources.len(), original.resources.len());
@@ -105,11 +105,11 @@ fn rejects_unsafe_ambiguous_and_truncated_archives() {
         vec![("p.sbs", &xml[..]), ("q.sbs", &xml[..])],
         vec![("nested/p.sbs", &xml[..])],
     ] {
-        assert!(project::read(&zip(&entries), "bad.mcraft").is_err());
+        assert!(project::read(&zip(&entries), "bad.free-material").is_err());
     }
     let bytes = zip(&[("p.sbs", xml)]);
     for length in [0, 1, 4, bytes.len() / 2, bytes.len() - 1] {
-        assert!(project::read(&bytes[..length], "bad.mcraft").is_err());
+        assert!(project::read(&bytes[..length], "bad.free-material").is_err());
     }
 }
 
@@ -128,7 +128,7 @@ fn rejects_symlinks() {
     let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
     writer.add_symlink("resources/link", "/outside", zip::write::SimpleFileOptions::default()).unwrap();
 
-    assert!(project::read(&writer.finish().unwrap().into_inner(), "bad.mcraft").is_err());
+    assert!(project::read(&writer.finish().unwrap().into_inner(), "bad.free-material").is_err());
 }
 
 #[test]
@@ -141,7 +141,7 @@ fn resource_counts_do_not_truncate_saved_packages() {
 
     for archive in [false, true] {
         let files = ProjectFiles::build(&original, "resources.sbs", archive).unwrap();
-        let read = project::read(&files.zip().unwrap(), "resources.mcraft").unwrap();
+        let read = project::read(&files.zip().unwrap(), "resources.free-material").unwrap();
 
         assert!(read.warnings.is_empty(), "{:?}", read.warnings);
         assert_eq!(read.pkg.resources.len(), original.resources.len());
@@ -171,8 +171,8 @@ fn archives_preserve_all_linked_packages() {
     }
     original.graphs.push(graph);
 
-    let files = ProjectFiles::build(&original, "dependencies.mcraft", true).unwrap();
-    let read = project::read(&files.zip().unwrap(), "dependencies.mcraft").unwrap();
+    let files = ProjectFiles::build(&original, "dependencies.free-material", true).unwrap();
+    let read = project::read(&files.zip().unwrap(), "dependencies.free-material").unwrap();
 
     assert!(read.warnings.is_empty(), "{:?}", read.warnings);
     assert_eq!(read.pkg.dependencies.len(), original.dependencies.len() + 1);
@@ -199,8 +199,8 @@ fn archives_bundle_linked_graphs_and_can_be_converted_back_to_sbs() {
     });
     package.graphs.push(graph);
     package.dependencies.insert("/source/material.sbs".into(), std::sync::Arc::new(source));
-    let files = ProjectFiles::build(&package, "consumer.mcraft", true).unwrap();
-    let read = project::read(&files.zip().unwrap(), "consumer.mcraft").unwrap();
+    let files = ProjectFiles::build(&package, "consumer.free-material", true).unwrap();
+    let read = project::read(&files.zip().unwrap(), "consumer.free-material").unwrap();
 
     assert!(read.warnings.is_empty(), "{:?}", read.warnings);
     let reference = &read.pkg.graphs[0].nodes[0].instance.as_ref().unwrap().package;

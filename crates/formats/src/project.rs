@@ -11,7 +11,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::io::{Cursor, Read};
 
-pub const EXT: &str = "mcraft";
+pub const EXT: &str = "free-material";
+/// The extension the old app saved package archives under. Still opened; written only when a person names
+/// a file that way.
+pub const OLD_EXT: &str = "mcraft";
 pub const SBS_ENTRY: &str = "package.sbs";
 
 fn bad(message: impl Into<String>) -> FormatError {
@@ -101,7 +104,7 @@ pub fn read(bytes: &[u8], identity: &str) -> Result<sbs::SbsRead> {
     }
     let roots: Vec<_> = files.keys().filter(|name| !name.contains('/') && name.to_ascii_lowercase().ends_with(".sbs")).cloned().collect();
     if roots.len() != 1 {
-        return Err(bad("A MaterialCraft archive must contain exactly one SBS file at its root"));
+        return Err(bad("A Freehold Material archive must contain exactly one SBS file at its root"));
     }
 
     let root = roots.first().ok_or_else(|| bad("Missing SBS entry"))?.clone();

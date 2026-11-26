@@ -22,14 +22,15 @@ const MIN_SIZE: [f32; 2] = [960.0, 600.0];
 
 const ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/ai.storyteller.materialcraft.png");
 
+
 fn version() -> String {
     let sha = env!("MATERIALCRAFT_BUILD_SHA");
     let short = sha.get(..7).unwrap_or(sha);
     let date = env!("MATERIALCRAFT_BUILD_DATE");
     match (short.is_empty(), date.is_empty()) {
-        (true, true) => format!("MaterialCraft {}", materialcraft_engine::VERSION),
-        (true, false) => format!("MaterialCraft {} ({date})", materialcraft_engine::VERSION),
-        _ => format!("MaterialCraft {} ({short} {date})", materialcraft_engine::VERSION),
+        (true, true) => format!("Freehold Material {}", materialcraft_engine::VERSION),
+        (true, false) => format!("Freehold Material {} ({date})", materialcraft_engine::VERSION),
+        _ => format!("Freehold Material {} ({short} {date})", materialcraft_engine::VERSION),
     }
 }
 
@@ -48,7 +49,7 @@ fn parse_args() -> Result<Option<Args>, String> {
                 return Ok(None);
             }
             "--help" | "-h" => {
-                println!("{}\n\nUsage: materialcraft [package.sbs] [--control <port>] [--empty]", version());
+                println!("{}\n\nUsage: freehold-material [package.sbs] [--control <port>] [--empty]", version());
                 return Ok(None);
             }
             "--control" => {
@@ -69,7 +70,7 @@ fn initial_session(args: &Args) -> Session {
     if let Some(f) = &args.file {
         match materialcraft_engine::file_cmds::open_file(&mut s, f).map_err(|e| e.to_string()) {
             Ok(()) => {}
-            Err(e) => eprintln!("materialcraft: could not open {f}: {e}"),
+            Err(e) => eprintln!("freehold-material: could not open {f}: {e}"),
         }
     }
     s
@@ -96,20 +97,20 @@ fn main() {
         Ok(Some(a)) => a,
         Ok(None) => return,
         Err(e) => {
-            eprintln!("materialcraft: {e}");
+            eprintln!("freehold-material: {e}");
             std::process::exit(2);
         }
     };
 
     let prev = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        eprintln!("materialcraft: internal error: {info}");
+        eprintln!("freehold-material: internal error: {info}");
         prev(info);
     }));
     let session = initial_session(&args);
     let window_frame = craft_window::Choice::probe(craft_window::Prefix::new("MATERIALCRAFT")).into_frame();
     let mut viewport = craft_window::decorate(
-        egui::ViewportBuilder::default().with_title("MaterialCraft").with_inner_size(DEFAULT_SIZE).with_min_inner_size(MIN_SIZE),
+        egui::ViewportBuilder::default().with_title("Freehold Material").with_inner_size(DEFAULT_SIZE).with_min_inner_size(MIN_SIZE),
         &window_frame,
     );
     if let Some(i) = icon() {
@@ -120,16 +121,21 @@ fn main() {
         std::env::var_os("MATERIALCRAFT_NO_PREFS").map(|_| std::env::temp_dir().join(format!("materialcraft-noprefs-{}.ron", std::process::id())));
     let control = args.control;
     let startup_update_check = checks_for_updates_at_start(control, persistence_path.is_some());
+    // Freehold: a person who started the app with a document (a double-click) is asked once for the packages it
+    // can't find; agents and scripted runs never are.
+    if let (true, Some(path)) = (materialcraft_ui_egui::freehold_locate::asks_at_launch(control, persistence_path.is_some()), session.path.as_deref()) {
+        materialcraft_ui_egui::freehold_locate::ask_at_launch(path);
+    }
     let options = eframe::NativeOptions { viewport, renderer: eframe::Renderer::Wgpu, persistence_path, ..Default::default() };
     let r = eframe::run_native(
-        "MaterialCraft",
+        "Freehold Material",
         options,
         Box::new(move |cc| {
             let mut app = MaterialCraftApp::new(cc, session);
             app.window_layout = window_frame.layout().cloned();
             // Called from the creator: winit installs its default menu before this runs. On error winit's menu stays, whose Quit does not ask
             #[cfg(target_os = "macos")]
-            if let Err(error) = craft_menu::mac::install_app_menu(&cc.egui_ctx, "MaterialCraft") {
+            if let Err(error) = craft_menu::mac::install_app_menu(&cc.egui_ctx, "Freehold Material") {
                 log::warn!("could not install the app menu: {error}");
             }
             app.set_startup_update_check(startup_update_check);
@@ -140,7 +146,7 @@ fn main() {
         }),
     );
     if let Err(e) = r {
-        eprintln!("materialcraft: {e}");
+        eprintln!("freehold-material: {e}");
         // Say why instead of exiting silently (`start_failure`).
         start_failure::report(&e);
         std::process::exit(1);

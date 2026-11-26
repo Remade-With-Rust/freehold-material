@@ -33,7 +33,7 @@ pub fn start(port: u16, ctx: egui::Context) -> Receiver<ControlRequest> {
     let listener = match TcpListener::bind(("127.0.0.1", port)) {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("materialcraft: control server failed to bind 127.0.0.1:{port}: {e}");
+            eprintln!("freehold-material: control server failed to bind 127.0.0.1:{port}: {e}");
             return channel().1;
         }
     };
@@ -45,25 +45,25 @@ fn start_listener(listener: TcpListener, ctx: egui::Context) -> Receiver<Control
     let addr = match listener.local_addr() {
         Ok(addr) => addr,
         Err(e) => {
-            eprintln!("materialcraft: could not determine the control port: {e}");
+            eprintln!("freehold-material: could not determine the control port: {e}");
             return rx;
         }
     };
     // After binding, so an app that cannot listen never replaces another server's token.
     let token = match server_token(addr.port()) {
         Ok((token, Some(path))) => {
-            eprintln!("materialcraft: control token written to {}", path.display());
+            eprintln!("freehold-material: control token written to {}", path.display());
             token
         }
         Ok((token, None)) => token,
         Err(e) => {
-            eprintln!("materialcraft: control server disabled: {e}");
+            eprintln!("freehold-material: control server disabled: {e}");
             return rx;
         }
     };
-    eprintln!("materialcraft: control server listening on {addr}");
+    eprintln!("freehold-material: control server listening on {addr}");
     if let Err(e) = std::thread::Builder::new().name("materialcraft-control".into()).spawn(move || accept(listener, &token, &tx, &ctx)) {
-        eprintln!("materialcraft: could not start the control server: {e}");
+        eprintln!("freehold-material: could not start the control server: {e}");
     }
     rx
 }

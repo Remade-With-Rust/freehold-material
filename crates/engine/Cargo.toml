@@ -1,6 +1,6 @@
 [package]
 name = "materialcraft-engine"
-description = "MaterialCraft session, command registry, inspection and sample materials"
+description = "Freehold Material session, command registry, inspection and sample materials"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -15,6 +15,8 @@ materialcraft-nodes = { workspace = true }
 materialcraft-eval = { workspace = true }
 materialcraft-formats = { workspace = true }
 materialcraft-geom = { workspace = true }
+# Freehold: whether a path a package names is on this computer (craft-libs, MIT OR Apache-2.0)
+craft-docpath = { git = "https://github.com/storytold/craft-libs", rev = "6e03f65bf45181db77ba6229716e6624db9eb25b" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

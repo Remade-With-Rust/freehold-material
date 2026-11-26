@@ -26,16 +26,16 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             "Export material...",
             ["File"],
             None,
-            "{path, graph?, size? (px, power of two), values? {input: value}, inputs? {identifier: image path}} cooks the graph and writes a portable .mcmat material (maps, exposed inputs, source package) for TextureCraft",
+            "{path, graph?, size? (px, power of two), values? {input: value}, inputs? {identifier: image path}} cooks the graph and writes a portable .mcmat material (maps, exposed inputs, source package) for Freehold Texture",
             has_graph,
             export_material
         ),
         cmd!(
             "file.sendToTextureCraft",
-            "Send to TextureCraft",
+            "Send to Freehold Texture",
             ["File"],
             None,
-            "{graph?} exports the graph as a portable material into TextureCraft's library folder (Documents/TextureCraft/library), where its shelf lists it",
+            "{graph?} exports the graph as a portable material into Freehold Texture's library folder (Documents/Freehold Texture/library), where its shelf lists it",
             has_graph,
             send_to_texturecraft
         ),
@@ -44,7 +44,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             "Set input preview image",
             [],
             None,
-            "{identifier, resource? | path?, linear?} shows a bitmap resource (or an image file, embedded) on the graph's input node `identifier`, e.g. a mesh map baked in TextureCraft",
+            "{identifier, resource? | path?, linear?} shows a bitmap resource (or an image file, embedded) on the graph's input node `identifier`, e.g. a mesh map baked in Freehold Texture",
             has_graph,
             bind
         ),
@@ -69,6 +69,9 @@ pub fn material_bytes(s: &Session, gi: usize, o: &MaterialOptions) -> Result<Vec
     opts.environment = s.environment;
     opts.inputs = o.inputs.clone();
     let cooked = materialcraft_eval::cook(&pkg, gi, &opts, &s.cache);
+    if let Some(e) = cooked.nodes.values().filter_map(|r| r.error.as_deref()).find(|e| e.contains(materialcraft_nodes::freehold_budget::EXCEEDED)) {
+        return Err(bad("file.exportMaterial", e.to_string()));
+    }
     let mut maps: Vec<(String, Vec<u8>)> = Vec::new();
     let mut entries = Vec::new();
     let mut size = [0, 0];
@@ -111,7 +114,11 @@ pub fn material_bytes(s: &Session, gi: usize, o: &MaterialOptions) -> Result<Vec
         source: String::new(),
     };
 
-    let source = materialcraft_formats::sbs::write_sbs(&pkg)?;
+    let source = {
+        let mut pkg = pkg.clone();
+        crate::freehold_paths::store_references(&mut pkg, None);
+        materialcraft_formats::sbs::write_sbs(&pkg)?
+    };
     Ok(materialcraft_formats::material::write_material(&manifest, &maps, &source)?)
 }
 
@@ -180,7 +187,7 @@ fn export_material(_: &mut Session, _: &J) -> Result<J> {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn texturecraft_library() -> std::path::PathBuf {
     let home = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")).unwrap_or_else(|_| ".".into());
-    std::path::Path::new(&home).join("Documents").join("TextureCraft").join("library")
+    std::path::Path::new(&home).join("Documents").join("Freehold Texture").join("library")
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -193,7 +200,7 @@ fn send_to_texturecraft(s: &mut Session, p: &J) -> Result<J> {
     let path = dir.join(format!("{}.{MATERIAL_EXT}", materialcraft_formats::safe_file_name(&s.pkg.graph(gi)?.name)));
     materialcraft_formats::write_atomic(&path, &bytes)?;
     let path = path.display().to_string();
-    s.log(format!("Sent to TextureCraft: {path}"));
+    s.log(format!("Sent to Freehold Texture: {path}"));
     Ok(json!({"path": path}))
 }
 

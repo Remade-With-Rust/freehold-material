@@ -150,6 +150,7 @@ fn start(app: &mut MaterialCraftApp, now: f64) {
         opts.environment = environment;
         opts.max_size = max;
         opts.cancel = Some(&thread_flag);
+        let _budget = materialcraft_engine::nodes::freehold_budget::enter(Some(thread_flag.clone()));
         let cooked = guard("cook", || Ok(PreviewCook::run(&pkg, gi, &materials, &opts, &cache)));
         let _ = tx.send(cooked);
     });

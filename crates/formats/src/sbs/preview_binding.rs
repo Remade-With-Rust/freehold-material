@@ -3,8 +3,11 @@ use super::xml::{child_value, xml_escape};
 use materialcraft_core::Graph;
 use std::fmt::Write as _;
 
-const IMAGE_PREFIX: &str = "materialcraft.previewImage.";
-const LINEAR_PREFIX: &str = "materialcraft.previewLinear.";
+const IMAGE_PREFIX: &str = "freehold-material.previewImage.";
+/// The option names the old app wrote; still read, never written.
+const OLD_IMAGE_PREFIX: &str = "materialcraft.previewImage.";
+const LINEAR_PREFIX: &str = "freehold-material.previewLinear.";
+const OLD_LINEAR_PREFIX: &str = "materialcraft.previewLinear.";
 
 pub(super) fn write(out: &mut String, graph: &Graph) {
     for (identifier, resource) in &graph.input_images {
@@ -19,9 +22,9 @@ pub(super) fn read(option: XmlNode, graph: &mut Graph) {
     let Some(name) = child_value(option, "name") else { return };
     let Some(value) = child_value(option, "value") else { return };
 
-    if let Some(identifier) = name.strip_prefix(IMAGE_PREFIX) {
+    if let Some(identifier) = name.strip_prefix(IMAGE_PREFIX).or_else(|| name.strip_prefix(OLD_IMAGE_PREFIX).filter(|_| materialcraft_core::reads_old("sbs:materialcraft.preview"))) {
         graph.input_images.insert(identifier.to_string(), value.to_string());
-    } else if let Some(identifier) = name.strip_prefix(LINEAR_PREFIX)
+    } else if let Some(identifier) = name.strip_prefix(LINEAR_PREFIX).or_else(|| name.strip_prefix(OLD_LINEAR_PREFIX).filter(|_| materialcraft_core::reads_old("sbs:materialcraft.preview")))
         && value == "1"
     {
         graph.input_images_linear.insert(identifier.to_string());

@@ -1,6 +1,6 @@
 [package]
 name = "materialcraft-image"
-description = "MaterialCraft image buffers: grayscale and color float planes, sampling, resampling, conversions"
+description = "Freehold Material image buffers: grayscale and color float planes, sampling, resampling, conversions"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

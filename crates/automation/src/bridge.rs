@@ -38,7 +38,7 @@ impl BridgeClient {
             .await
             .map_err(|_| AutomationError::Bridge(format!("timed out connecting to 127.0.0.1:{}", self.port)))?
             .map_err(|e| {
-                AutomationError::Bridge(format!("cannot connect to 127.0.0.1:{} ({e}); start the app with `materialcraft --control {}`", self.port, self.port))
+                AutomationError::Bridge(format!("cannot connect to 127.0.0.1:{} ({e}); start the app with `freehold-material --control {}`", self.port, self.port))
             })?;
         let (r, w) = s.into_split();
         let mut conn = (BufReader::new(r), w);

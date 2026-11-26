@@ -60,7 +60,10 @@ pub fn root() -> std::path::PathBuf {
         return parent.join("assets/sbs");
     }
 
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/sbs")
+    #[cfg(debug_assertions)]
+    return std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/sbs");
+    #[cfg(not(debug_assertions))]
+    std::path::PathBuf::new()
 }
 
 /// Read a validated library alias from the configured directory or the embedded fallback.

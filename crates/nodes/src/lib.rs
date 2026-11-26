@@ -6,6 +6,8 @@ pub mod catalog;
 pub mod function;
 pub mod ops;
 pub mod pattern;
+/// Freehold: the time and memory budget of a cook.
+pub mod freehold_budget;
 mod raster;
 
 mod cook_context;

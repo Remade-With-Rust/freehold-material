@@ -118,7 +118,7 @@ impl MaterialCraftMcp {
             self.call(method, p).await
         } else {
             Err(bad(format!(
-                "`{method}` needs the running app: start `materialcraft --control <port>` and run `materialcraft-cli mcp --bridge <port>` (headless renders: view_render)"
+                "`{method}` needs the running app: start `freehold-material --control <port>` and run `freehold-material-cli mcp --bridge <port>` (headless renders: view_render)"
             )))
         }
     }
@@ -200,14 +200,14 @@ impl MaterialCraftMcp {
     }
 
     #[tool(
-        description = "Open an .sbs or .mcraft package (path relative to the read root). Returns the session; `package.warnings` lists unsupported content (missing nodes are kept as placeholders)."
+        description = "Open an .sbs or .free-material package (path relative to the read root). Returns the session; `package.warnings` lists unsupported content (missing nodes are kept as placeholders)."
     )]
     async fn package_open(&self, Parameters(p): Parameters<PathParams>) -> Result<CallToolResult, McpError> {
         to_result(self.call("package.open", params(&p)).await)
     }
 
     #[tool(
-        description = "Save the package (path relative to the write root; omit to save to its own file). Writes .sbs XML with adjacent resources/ or a self-contained .mcraft ZIP. In bridge mode, saving without a path runs File > Save and returns an error while a dialog or prompt blocks it."
+        description = "Save the package (path relative to the write root; omit to save to its own file). Writes .sbs XML with adjacent resources/ or a self-contained .free-material ZIP. In bridge mode, saving without a path runs File > Save and returns an error while a dialog or prompt blocks it."
     )]
     async fn package_save(&self, Parameters(p): Parameters<SaveParams>) -> Result<CallToolResult, McpError> {
         to_result(self.call("package.save", params(&p)).await)
@@ -226,7 +226,7 @@ impl MaterialCraftMcp {
     }
 
     #[tool(description = "Cook a graph at full size and write it as a portable .mcmat material (cooked maps, exposed inputs, \
-        source package) to a path relative to the write root, for TextureCraft. Optional graph, size and exposed input values. \
+        source package) to a path relative to the write root, for Freehold Texture. Optional graph, size and exposed input values. \
         Returns {path, bytes}.")]
     async fn material_export(&self, Parameters(p): Parameters<MaterialExportParams>) -> Result<CallToolResult, McpError> {
         to_result(self.call("material.export", params(&p)).await)
@@ -270,8 +270,8 @@ impl MaterialCraftMcp {
 
 #[tool_handler(
     router = self.tool_router,
-    name = "materialcraft",
-    instructions = "MaterialCraft procedural material designer. A package holds graphs of nodes; each graph's output nodes \
+    name = "freehold-material",
+    instructions = "Freehold Material procedural material designer. A package holds graphs of nodes; each graph's output nodes \
         (usages baseColor, normal, roughness, metallic, height, ambientOcclusion) make a PBR material. Start with graph_new \
         (templates: empty, pbr, atomics) or package_open, browse nodes with library_list, build with node_add / node_connect \
         / node_param (or command_run/command_batch for anything else: command_list), check your work with session_inspect and \

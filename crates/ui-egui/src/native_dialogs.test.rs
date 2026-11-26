@@ -43,14 +43,14 @@ fn package_dialogs_keep_both_project_formats() {
 fn archive_save_dialog_keeps_the_mcraft_default() {
     for command in ["file.saveAs", "file.saveCopyAs"] {
         let mut app = app();
-        app.session.path = Some("project.mcraft".into());
+        app.session.path = Some("project.free-material".into());
 
         crate::windows::file_action(&mut app, &egui::Context::default(), command);
         let asked = answer_all(&mut app, || Answer::Cancelled);
 
         let Some(Request::File(dialog)) = asked.first() else { panic!("{asked:?}") };
-        assert_eq!(dialog.file_name.as_deref(), Some(format!("{}.mcraft", app.session.pkg.name).as_str()));
-        assert_eq!(dialog.filters.first(), Some(&craft_dialogs::Filter::new("MaterialCraft Project (*.mcraft)", &["mcraft"])));
+        assert_eq!(dialog.file_name.as_deref(), Some(format!("{}.free-material", app.session.pkg.name).as_str()));
+        assert_eq!(dialog.filters.first(), Some(&craft_dialogs::Filter::new("Freehold Material Project (*.free-material)", &["free-material"])));
     }
 }
 
@@ -72,9 +72,9 @@ fn a_picked_archive_saves_and_reopens_with_resources() {
         let mut app = app();
         let image = png(&format!("archive-{copy}.png"));
         app.run("file.importBitmap", json!({"path": image})).unwrap();
-        app.session.path = Some("original.mcraft".into());
+        app.session.path = Some("original.free-material".into());
         let original = app.session.pkg.clone();
-        let path = temp(&format!("archive-{copy}.mcraft"));
+        let path = temp(&format!("archive-{copy}.free-material"));
         let target = path.clone();
 
         crate::windows::file_action(&mut app, &egui::Context::default(), if copy { "file.saveCopyAs" } else { "file.saveAs" });
@@ -83,7 +83,7 @@ fn a_picked_archive_saves_and_reopens_with_resources() {
         assert!(path.exists());
         assert_eq!(app.session.modified, copy);
         if copy {
-            assert_eq!(app.session.path.as_deref(), Some("original.mcraft"));
+            assert_eq!(app.session.path.as_deref(), Some("original.free-material"));
             assert!(app.ui.recent.is_empty());
         }
 

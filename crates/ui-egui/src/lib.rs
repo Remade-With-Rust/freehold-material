@@ -2,6 +2,9 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 mod annotation;
+/// Freehold: a package an opened document can't find is asked for once (the desktop's file dialogs).
+#[cfg(not(target_arch = "wasm32"))]
+pub mod freehold_locate;
 pub mod control;
 pub mod cook;
 pub mod docking;
@@ -52,7 +55,8 @@ mod window_controls;
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.materialcraft.png")),
     accent: Some([0x17, 0x8a, 0x9c]),
-    ..craft_update::app::App::new("materialcraft", "MaterialCraft", "Procedural material design", "storytold/materialcraft")
+    developer: "Freehold",
+    ..craft_update::app::App::new("freehold-material", "Freehold Material", "Procedural material design", "freehold/freehold-material")
 };
 
 pub use control::ControlRequest;

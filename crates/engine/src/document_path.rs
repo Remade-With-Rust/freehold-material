@@ -41,6 +41,8 @@ pub(crate) fn resolve(owner: &str, reference: &str) -> String {
     if owner.starts_with("sbs://") {
         return materialcraft_formats::sbs::library::resolve(owner, reference).unwrap_or_else(|_| format!("sbs://{reference}"));
     }
+    // Freehold: a reference to another computer or a device is read as its file name beside the package.
+    let reference = &*crate::freehold_paths::followable(reference);
     let path = std::path::Path::new(reference);
     if path.is_absolute() {
         return normalize(reference);
@@ -48,6 +50,7 @@ pub(crate) fn resolve(owner: &str, reference: &str) -> String {
     normalize(&std::path::Path::new(owner).parent().unwrap_or(std::path::Path::new("")).join(path).to_string_lossy())
 }
 
+#[allow(dead_code)] // Freehold: saves store host paths with freehold_paths::stored
 pub(crate) fn relative(owner: &str, source: &str) -> String {
     if source.contains("://") {
         return source.to_string();
