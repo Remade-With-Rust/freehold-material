@@ -46,7 +46,7 @@ repository = "https://github.com/storytold/materialcraft"
 [workspace.dependencies]
 # Remade With Rust: pure-Rust allocator (a double free aborts instead of handing one block to
 # two owners). Each program declares it once, in apps/*/src/main.rs; libraries never do.
-rusty_alloc-api = "2.2.7"
+rusty_alloc-api = "2.6.0"
 # Remade With Rust: SVG import (parse and draw), in place of resvg/usvg. No `raster-images` or
 # `fonts`, as resvg had neither here; `svgz` is off because only text containing "<svg" reaches it.
 rusty_svgtree = { version = "0.2.0", default-features = false }
