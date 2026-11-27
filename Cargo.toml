@@ -118,7 +118,7 @@ schemars = "1"
 base64 = "0.22"
 # rusty_xml (Remade With Rust, MIT OR Apache-2.0) parses SBS packages; roxmltree stays for the
 # tests, which read saved packages with an independent parser.
-rusty_xml = "0.10.2"
+rusty_xml = "0.10.6"
 roxmltree = "0.20"
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 cap-std = "4"
