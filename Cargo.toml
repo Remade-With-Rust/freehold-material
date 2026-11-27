@@ -100,7 +100,7 @@ rusty_image = "0.1.0"
 rusty_tiff = "0.1.0"
 # rusty_dds (MIT) decodes DDS; dds 0.2 stays only for the formats rusty_dds refuses (ASTC, YUV,
 # R1 and the other legacy layouts listed in formats/src/dds_image.rs).
-rusty_dds = { version = "0.10.0", default-features = false, features = ["decode"] }
+rusty_dds = { version = "0.11.6", default-features = false, features = ["decode"] }
 dds = { version = "0.2", default-features = false }
 half = "2"
 eframe = { version = "0.37", default-features = false }
